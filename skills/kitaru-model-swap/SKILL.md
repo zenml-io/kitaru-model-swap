@@ -21,6 +21,7 @@ This skill stands alone. Do not require another Kitaru skill, and do not send th
 - Get one approval before any paid run. A read-only tool with no outside effects can run live inside that approval. A tool that sends, writes, pays, or calls an external service needs its own approval.
 - Check that a key is present by testing that the variable is non-empty, or that a Kitaru connection exists. Never print a secret, a prefix, or a length. A key in this shell does not mean a worker that is already running can see it.
 - Score every model, including the current one, with the same checks on the same sessions.
+- Build every list of sessions or queries, in messages, the run file, and the report, from the actual session ids and their metadata. Never retype one.
 
 ## 1. Getting started
 
@@ -71,7 +72,7 @@ kitaru session import \
   --wait
 ```
 
-Page `kitaru session list --agent AGENT --origin imported`. A multi-turn conversation should be one session. When each turn landed as its own session, import again with `--join-on` set to the JSON Pointer for the conversation id. The pointer starts with `/`. Phoenix imports one session per trace, and its importer has no `--join-on`.
+Page `kitaru session list --agent AGENT --origin imported`. Any session or query list you show comes from those ids and their metadata. Do not retype it. A multi-turn conversation should be one session. When each turn landed as its own session, import again with `--join-on` set to the JSON Pointer for the conversation id. The pointer starts with `/`. Phoenix imports one session per trace, and its importer has no `--join-on`.
 
 Then check which model each imported session actually used. The model is on each `llm_call` node from `kitaru session nodes SESSION`. Payloads are unnecessary. `model` and `model_provider` are already set. Keep a session only when those match the current model. Drop the rest, including a session with no model. Tell the user how many were dropped. The cohort in section 4 is the sessions you kept.
 
