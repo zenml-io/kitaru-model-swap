@@ -247,7 +247,7 @@ One line per suggestion, then one line of evidence. Use one of these, with the s
 Compare the candidate with the current model on the same sessions and the same checks. Net regressions are the sessions that regressed minus the sessions that improved, on the user's rules, against the current model.
 
 - **holds up:** net regressions ≤ 0, and better or no worse on the two priorities the user named.
-- **unclear:** net regressions of 1 or 2. Also unclear when there are fewer than 15 sessions, many checks have no evidence, tool misses make up most failures, the results conflict, or the floor model also passed.
+- **unclear:** net regressions of 1 or 2. Also unclear when there are fewer than 15 sessions, many checks have no evidence, tool misses make up most failures, the results conflict, or the sessions are too easy under the floor-model rule below.
 - **doesn't hold up:** net regressions of 3 or more, or clearly worse on a named priority.
 
 A difference of 1 or 2 sessions can come from normal variation in model output, so it's reported as unclear rather than as a regression.
@@ -279,7 +279,11 @@ For each candidate, compare sessions on the user's rules using the same meaning 
 
 ### Floor model
 
-If the floor model also passed the user rules, say the sessions may be too easy.
+The floor gets no verdict. It is not a suggestion. Read it in this order:
+
+- **Too easy** only when both are true: the floor's pass rate is within 2 sessions of the best candidate's, and every model passed at least 90% of its scored sessions. Only then say the sessions may be too easy.
+- **Close to the current model:** if the floor's net regressions against the current model are 2 or fewer, and its cost per passed task is clearly lower, say so plainly. For example: "The cheap floor model was within normal variation of your current model on these sessions, at about 6× lower cost per passed task. It may be worth a larger test."
+- **Otherwise:** report the floor's pass rate and cost with no conclusion.
 
 ### Limits
 
@@ -301,7 +305,8 @@ Suggest one next step the evidence supports. The user decides whether to take it
 
 Pick one:
 
-- Add harder sessions and run again, when the set is small or the floor model also passed
+- Add harder sessions and run again, only when the floor-model rule says the sessions are too easy
+- Test the floor model on more sessions, when it came out close to the current model at much lower cost
 - Replay the current model on the same sessions to measure how much results vary by chance, when several candidates came out unclear. This is one extra paid run and needs its own approval.
 - Re-run only the infrastructure failures, after they approve that second run
 - Try passthrough on a safe test setup, when tool misses dominate, and ask for that separate approval
