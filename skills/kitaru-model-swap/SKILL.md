@@ -269,10 +269,11 @@ kitaru worker start --concurrency 2
 
 If a worker is already running at another concurrency, tell the user and ask before restarting it at 2. On HTTP 429, lower the concurrency. Do not add workers.
 
-Before creating experiments, write `kitaru-model-swap-run.json` in the user's project. Copy `tool_policy` from the confirmation. `list_price_per_1m` is optional, and only when the source gave an input and output price per million tokens. `group_by` is optional: `name`, `external_id`, or `tag:<prefix>`. Leave `run_id` empty until that candidate's run starts, then fill it.
+Before creating experiments, write `kitaru-model-swap-run.json` in the user's project. Copy `tool_policy` from the confirmation. `list_price_per_1m` is optional, and only when the source gave an input and output price per million tokens. `group_by` is optional: `name`, `external_id`, or `tag:<prefix>`. Leave `run_id` empty until that candidate's run starts, then fill it. `"path"` is `"A"` on this path. Path B sets `"path": "B"` and adds `agent_version` on each candidate.
 
 ```json
 {
+  "path": "A",
   "agent": "AGENT",
   "agent_version": "AGENT@VERSION",
   "current_model": "PROVIDER_MODEL_ID",

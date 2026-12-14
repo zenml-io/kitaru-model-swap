@@ -65,6 +65,7 @@ class Candidate:
     run_id: str
     floor: bool
     list_price_per_1m: tuple[float, float] | None
+    agent_version: str | None = None
 
 
 @dataclass
@@ -83,6 +84,7 @@ class RunSpec:
     candidates: list[Candidate]
     group_by: str | None
     path: Path
+    route: str = "A"
 
 
 @dataclass
@@ -126,6 +128,16 @@ def parse_check(raw: Any, field_name: str) -> CheckRef:
             f"run file field '{field_name}' must look like 'evaluator@version'"
         )
     return CheckRef(name, int(version_text))
+
+
+def _optional_text(raw: Any, field_name: str) -> str | None:
+    """Return an optional string field. A blank value counts as absent."""
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ReportError(f"run file field '{field_name}' must be a string")
+    text = raw.strip()
+    return text or None
 
 
 def parse_price(raw: Any, field_name: str) -> tuple[float, float] | None:
@@ -198,12 +210,23 @@ def load_run_file(path: Path) -> RunSpec:
                 list_price_per_1m=parse_price(
                     item.get("list_price_per_1m"), f"{prefix}.list_price_per_1m"
                 ),
+                agent_version=_optional_text(item.get("agent_version"), f"{prefix}.agent_version"),
             )
         )
 
     group_by = payload.get("group_by")
     if group_by is not None and not isinstance(group_by, str):
         raise ReportError("run file field 'group_by' must be a string")
+
+    route = payload.get("path", "A")
+    if route not in ("A", "B"):
+        raise ReportError('run file field \'path\' must be "A" or "B"')
+    if route == "B":
+        for index, candidate in enumerate(candidates):
+            if not candidate.agent_version:
+                raise ReportError(
+                    f"run file is missing required field 'candidates[{index}].agent_version'"
+                )
 
     for name in ("agent", "agent_version", "current_model", "cohort_version_id"):
         if not isinstance(payload[name], str) or not payload[name].strip():
@@ -224,6 +247,7 @@ def load_run_file(path: Path) -> RunSpec:
         candidates=candidates,
         group_by=group_by,
         path=path,
+        route=route,
     )
 
 
@@ -1297,15 +1321,22 @@ def _limit_items(spec: RunSpec, report: ReportModel) -> list[str]:
         "The aggregate pairs only the latest 50 replays. This report uses every replay."
     )
     items.append(_cost_limit(report.rows))
-    items.append(
-        "The current model is scored on its original recorded sessions, while candidates "
-        "run as fresh replays from the same inputs. Some difference can come from that, "
-        "not from the model."
-    )
-    items.append(
-        "Replay latency includes worker and agent startup, so it isn't comparable "
-        "with the original recordings. The current model's latency is the original recording."
-    )
+    if getattr(spec, "route", "A") == "B":
+        items.append(
+            "The current model is scored on imported traces from the user's own provider."
+        )
+        items.append("Replays ran every tool live.")
+        items.append("Replay latency isn't comparable with the imported traces.")
+    else:
+        items.append(
+            "The current model is scored on its original recorded sessions, while candidates "
+            "run as fresh replays from the same inputs. Some difference can come from that, "
+            "not from the model."
+        )
+        items.append(
+            "Replay latency includes worker and agent startup, so it isn't comparable "
+            "with the original recordings. The current model's latency is the original recording."
+        )
     if "speed" in spec.priorities:
         items.append(
             "Speed is a named priority. It is not judged against the recorded baseline. "
@@ -1313,6 +1344,16 @@ def _limit_items(spec: RunSpec, report: ReportModel) -> list[str]:
         )
     items.append("The report does not choose a model. You decide whether to switch.")
     return items
+
+
+def _candidate_version(spec: RunSpec, row: ModelRow) -> str | None:
+    """The agent version registered for this candidate on path B."""
+    if getattr(spec, "route", "A") != "B":
+        return None
+    for candidate in spec.candidates:
+        if candidate.model == row.model and candidate.agent_version:
+            return candidate.agent_version
+    return None
 
 
 def write_markdown(path: Path, spec: RunSpec, report: ReportModel) -> None:
@@ -1368,6 +1409,10 @@ def write_markdown(path: Path, spec: RunSpec, report: ReportModel) -> None:
         else:
             lines.append(f"Suggested by {row.source}.")
         lines.append("")
+        version = _candidate_version(spec, row)
+        if version:
+            lines.append(f"Agent version: {version}")
+            lines.append("")
         net = "n/a" if row.net_regressions is None else _signed(row.net_regressions)
         lines.append(
             f"{row.improved} improved, {row.regressed} regressed, "
@@ -1563,6 +1608,9 @@ def write_html(path: Path, spec: RunSpec, report: ReportModel) -> None:
             parts.append(f"<p>Floor model. Source: {_esc(row.source)}.</p>")
         else:
             parts.append(f"<p>Suggested by {_esc(row.source)}.</p>")
+        version = _candidate_version(spec, row)
+        if version:
+            parts.append(f"<p>Agent version: {_esc(version)}</p>")
         net = "n/a" if row.net_regressions is None else _signed(row.net_regressions)
         parts.append(
             f"<p>{row.improved} improved, {row.regressed} regressed, "
@@ -1620,7 +1668,9 @@ def build_parser() -> argparse.ArgumentParser:
             "builtin_checks.latency, builtin_checks.tool_health, tool_policy, "
             "thresholds.noise_sessions, thresholds.clearly_worse_ratio, "
             "thresholds.too_easy_pass_rate, and candidates[].model, source, "
-            "run_id, floor. Optional: candidates[].list_price_per_1m.input, "
+            "run_id, floor. Optional: path (A or B, default A), "
+            "candidates[].agent_version (required when path is B), "
+            "candidates[].list_price_per_1m.input, "
             "candidates[].list_price_per_1m.output, and group_by "
             "(name, external_id, or tag:<prefix>)."
         ),

@@ -143,6 +143,57 @@ class HubbleReportTest(unittest.TestCase):
         self.assertNotIn("first look", full)
         self.assertNotIn("preferred 30", full)
 
+    def test_path_b_shows_agent_versions_and_imported_limits(self) -> None:
+        fixtures = FIXTURES / "path-b"
+        with tempfile.TemporaryDirectory() as tmp:
+            env = os.environ.copy()
+            env["KITARU_FIXTURE_DIR"] = str(fixtures)
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--run-file",
+                    str(fixtures / "run.json"),
+                    "--kitaru-cmd",
+                    f"{sys.executable} {FAKE}",
+                    "--output-dir",
+                    tmp,
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            markdown = (Path(tmp) / "kitaru-model-swap-report.md").read_text(encoding="utf-8")
+            html = (Path(tmp) / "kitaru-model-swap-report.html").read_text(encoding="utf-8")
+        for text in (markdown, html):
+            self.assertIn("Agent version: expense-agent@3", text)
+            self.assertIn("Agent version: expense-agent@4", text)
+            self.assertIn(
+                "The current model is scored on imported traces from the user's own provider.",
+                text,
+            )
+            self.assertIn("Replays ran every tool live.", text)
+            self.assertIn("Replay latency isn't comparable with the imported traces.", text)
+            self.assertNotIn("original recorded sessions", text)
+            self.assertNotIn("original recordings", text)
+
+    def test_path_b_requires_candidate_agent_version(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "run.json"
+            payload = json.loads((FIXTURES / "path-b" / "run.json").read_text(encoding="utf-8"))
+            del payload["candidates"][0]["agent_version"]
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            completed = subprocess.run(
+                [sys.executable, str(SCRIPT), "--run-file", str(path), "--output-dir", tmp],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("candidates[0].agent_version", completed.stderr)
+
     def test_group_by_reads_the_baseline_tag(self) -> None:
         spec = SimpleNamespace(group_by="tag:case-")
         baseline = {"name": "cohort:abc", "tags": [{"name": "case-abc"}]}

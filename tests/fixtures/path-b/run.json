@@ -1,0 +1,32 @@
+{
+  "path": "B",
+  "agent": "expense-agent",
+  "agent_version": "expense-agent@1",
+  "current_model": "openai:gpt-5.4-mini",
+  "cohort_version_id": "cohort-imported",
+  "priorities": ["quality", "cost"],
+  "rule_checks": ["answer_correct@1"],
+  "builtin_checks": {
+    "cost": "kitaru/cost@1",
+    "latency": "kitaru/latency@1",
+    "tool_health": "kitaru/tool-health@1"
+  },
+  "tool_policy": {"default": {"type": "passthrough"}},
+  "thresholds": {"noise_sessions": 2, "clearly_worse_ratio": 1.5, "too_easy_pass_rate": 0.9},
+  "candidates": [
+    {
+      "model": "openai:gpt-6.1-terra",
+      "source": "user list",
+      "run_id": "run-terra",
+      "floor": false,
+      "agent_version": "expense-agent@3"
+    },
+    {
+      "model": "openai:gpt-6-luna",
+      "source": "cheap floor",
+      "run_id": "run-luna",
+      "floor": true,
+      "agent_version": "expense-agent@4"
+    }
+  ]
+}
