@@ -62,9 +62,22 @@ class HubbleReportTest(unittest.TestCase):
             self.assertIn("4.1×", text)
             self.assertIn("$0.000664", text)
             self.assertIn("doesn't hold up", text)
+            self.assertIn(
+                "Better on quality (net regressions −2), but cost per passed task "
+                "is 1.77× the current model, above the 1.5× threshold.",
+                text,
+            )
+            self.assertIn(
+                "Better on quality (net regressions −1), but cost per passed task "
+                "is 4.1× the current model, above the 1.5× threshold.",
+                text,
+            )
             self.assertIn("about 6×", text)
             self.assertIn("original recording, not comparable", text)
-            self.assertIn("test the floor model on more sessions", text.lower())
+            self.assertIn(
+                "Test the cheap floor model, openai:gpt-6-luna, on more sessions.",
+                text,
+            )
             self.assertIn("not too easy", text.lower())
             self.assertNotIn("may be too easy", text.lower())
             self.assertIn("This is smaller than the preferred 30 sessions.", text)

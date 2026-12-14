@@ -938,14 +938,24 @@ def _assign_verdicts(
             row.verdict = "doesn't hold up"
             if worse:
                 multiple = _cost_ratio(row, current)
-                multiple_text = f"{_format_ratio(multiple)} " if "cost" in worse and multiple else ""
-                row.evidence = (
-                    f"Net regressions {_signed(net)}. Cost per passed task is "
-                    f"{multiple_text}the current model, above the "
-                    f"{_format_threshold(spec.thresholds['clearly_worse_ratio'])} threshold."
-                    if "cost" in worse
-                    else f"Net regressions {_signed(net)}, and it is clearly worse on {', '.join(worse)}."
-                )
+                threshold = _format_threshold(spec.thresholds["clearly_worse_ratio"])
+                if "cost" in worse and net < 0 and multiple is not None:
+                    row.evidence = (
+                        f"Better on quality (net regressions −{abs(net)}), but cost per "
+                        f"passed task is {_format_ratio(multiple)} the current model, "
+                        f"above the {threshold} threshold."
+                    )
+                elif "cost" in worse and multiple is not None:
+                    row.evidence = (
+                        f"Net regressions {_signed(net)}. Cost per passed task is "
+                        f"{_format_ratio(multiple)} the current model, above the "
+                        f"{threshold} threshold."
+                    )
+                else:
+                    row.evidence = (
+                        f"Net regressions {_signed(net)}, and it is clearly worse on "
+                        f"{', '.join(worse)}."
+                    )
             else:
                 row.evidence = (
                     f"Net regressions {_signed(net)} on the user's rules, "
@@ -1063,44 +1073,42 @@ def _next_step(
     floor_text: str,
     infra: int,
 ) -> str:
+    if too_easy and floor is not None:
+        return (
+            f"Add harder sessions and run again. {floor.model} passed about as "
+            "many as the best other model, so these sessions look too easy."
+        )
     if too_easy:
-        return (
-            "Add harder sessions and run again, only when the floor-model rule "
-            "says the sessions are too easy."
-        )
+        return "Add harder sessions and run again. These sessions look too easy."
     if floor is not None and "within normal variation" in floor_text:
-        return (
-            "Test the floor model on more sessions, when it came out close to "
-            "the current model at much lower cost."
-        )
+        return f"Test the cheap floor model, {floor.model}, on more sessions."
     unclear = [row for row in suggestions if row.verdict == "unclear"]
     if len(unclear) >= 2:
         return (
-            "Replay the current model on the same sessions to measure how much "
-            "results vary by chance, when several candidates came out unclear. "
-            "This is one extra paid run and needs its own approval."
+            f"Replay {current.model} on the same sessions to measure how much "
+            "results vary by chance. This is one extra paid run and needs its own approval."
         )
     if "speed" in spec.priorities:
         return (
-            "Replay the current model the same way as the candidates, when speed "
-            "is a priority and its latency is only the original recording. "
-            "This is a paid run and needs its own approval."
+            f"Replay {current.model} the same way as the candidates. Its latency "
+            "is only the original recording, and speed is a priority. This is a "
+            "paid run and needs its own approval."
         )
     if infra:
         return (
-            "Re-run only the infrastructure failures, after they approve that second run."
+            "Re-run only the infrastructure failures. That second run needs its own approval."
         )
-    if any(
-        row.tool_misses > 0 and row.tool_misses > row.failed_replays + row.token_limit_stops
+    missed = [
+        row.model
         for row in suggestions
-    ):
+        if row.tool_misses > 0 and row.tool_misses > row.failed_replays + row.token_limit_stops
+    ]
+    if missed:
         return (
-            "Try passthrough on a safe test setup, when tool misses dominate, "
-            "and ask for that separate approval."
+            f"Try passthrough for {', '.join(missed)} on a safe test setup. "
+            "That needs a separate approval."
         )
-    return (
-        "Stop after the report, when the comparison is complete enough for them to decide."
-    )
+    return "Stop after the report. The comparison is complete enough to decide."
 
 
 def _fmt_count(value: float | None) -> str:
