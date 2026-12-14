@@ -143,7 +143,17 @@ Register again for each candidate, with that candidate's model in `display_versi
 
 4. Every tool runs live. Kitaru cannot serve recorded tool results on this path. Check every tool in the code, not by its name. A tool that only reads, computes, or writes to memory in the process is fine. When any tool sends, writes to an outside system, pays, or calls an outside service, stop and explain. Path B needs a safe test setup for that tool, for example sandbox credentials. That is the user's call, with a separate approval. Also tell the user that each replay creates a new trace in their tracing provider.
 
-5. Create one experiment per candidate. No override. Tool policy is passthrough. Copy the evaluator list and evaluator params from the checks in section 5.
+5. Dry-run the wrapped entrypoint once, locally, before the confirmation in section 6. Use the current model only. Take the inputs object from the imported session you already fetched, and run the agent's command with that JSON:
+
+```bash
+KITARU_TASK_ID=dry-run \
+KITARU_TASK_INPUTS='SESSION_INPUTS_JSON' \
+python agent.py
+```
+
+`KITARU_TASK_ID` can be any value. `KITARU_TASK_INPUTS` is that session's inputs JSON, the envelope included. Use the real command in place of `python agent.py`. Check that each agent call receives the real request text from `turns[*].inputs`, in order, and that the run finishes. Show the user the result. This is one local run. It does not start a Kitaru experiment. When a tool has outside effects, wait for the safe test setup before this run too. If the dry run fails, fix the wrapper before any paid run.
+
+6. Create one experiment per candidate. No override. Tool policy is passthrough. Copy the evaluator list and evaluator params from the checks in section 5.
 
 ```bash
 kitaru experiment create NAME \
@@ -167,7 +177,7 @@ kitaru experiment run start EXPERIMENT \
 
 Write `kitaru-model-swap-run.json` as in section 7, with `"path": "B"`. Each candidate also has `"agent_version"` set to the version registered for that model.
 
-6. The worker needs the model provider's API key for each candidate, and the tracing provider's credentials so the adapter can fetch the new trace. The table is in `references/importer-path.md`. Model keys go in a secret referenced by `run_spec.secret_ids`, or in the worker environment. They are not plain environment values in the spec.
+7. The worker needs the model provider's API key for each candidate, and the tracing provider's credentials so the adapter can fetch the new trace. The table is in `references/importer-path.md`. Model keys go in a secret referenced by `run_spec.secret_ids`, or in the worker environment. They are not plain environment values in the spec.
 
 ## 3. Make a shortlist
 
@@ -257,7 +267,7 @@ Explain in plain words why it's safe: "Search only reads local passages and chan
 
 ## 6. Confirm once
 
-Show the user all of the following, then wait. Do not create an experiment or start a run before they approve.
+Show the user all of the following, then wait. Do not create an experiment or start a Kitaru run before they approve. On path B the local dry run already happened, and a failed dry run stops you here.
 
 - The question being answered
 - The models, their provider model ids, and their sources, including the floor
@@ -267,7 +277,7 @@ Show the user all of the following, then wait. Do not create an experiment or st
 - The total work, with cost as an estimate: one replay per session per candidate, plus one scoring of the current model, plus judge calls when a judge is used. Give a dollar figure only from prices the user or the suggestion already supplied. Otherwise give the call counts and say the dollar figure is unknown. Say that Kitaru may not have prices for new models. If a list price was recorded, the report estimates cost from it. If neither a Kitaru cost nor a list price exists, the report shows token counts instead of cost
 - The limits in the report section below
 
-On path B, also show:
+On path B, the local dry run on the current model has already succeeded. Also show:
 
 - The code changes made: the model variable, and the importer-backed entry point
 - The agent version registered for each candidate, and the model that version sets
