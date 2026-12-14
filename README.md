@@ -6,8 +6,8 @@ This skill takes model suggestions from anywhere and tests them on traces you al
 
 ## Who it's for
 
-- You already record this agent in Kitaru. The skill swaps the model with an override and scores the replays against those sessions.
-- Your traces are in Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix. The skill installs Kitaru, imports a sample of those traces, and swaps the model through the agent's configuration.
+- You already record this agent in Kitaru. The skill swaps the model with an override and scores the replays against those sessions. This path has been tested end to end.
+- Your traces are in Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix. The skill installs Kitaru, imports a sample of those traces, and swaps the model through the agent's configuration. This path is early: tested up to the dry run; full runs not yet verified. Keep this line updated when that changes.
 
 This skill needs existing traces, from Kitaru or from one of those providers. An agent with no traces yet is outside this skill. Start at https://docs.zenml.io/kitaru.
 
