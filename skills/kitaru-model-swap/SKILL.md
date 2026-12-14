@@ -18,7 +18,7 @@ This skill stands alone. Do not require another Kitaru skill, and do not send th
 - Stay neutral about where a suggestion came from. Test it. Do not comment on the source.
 - Write every model as the provider's own model id. A gateway id, such as an OpenRouter id, does not go in the override. If you cannot tell which id the agent's framework sends to that provider, ask the user.
 - Test at most four candidate models. One of them is a cheap floor model.
-- Get one approval before any paid run. A live tool needs a separate approval.
+- Get one approval before any paid run. A read-only tool with no outside effects can run live inside that approval. A tool that sends, writes, pays, or calls an external service needs its own approval.
 - Check that a key is present by testing that the variable is non-empty, or that a Kitaru connection exists. Never print a secret, a prefix, or a length. A key in this shell does not mean a worker that is already running can see it.
 - Score every model, including the current one, with the same checks on the same sessions.
 
@@ -117,6 +117,24 @@ Use the same judge version and the same questions on every candidate, including 
 
 A check with no evidence for a session gives no result. `passed` stays unset. That is neither a pass nor a fail. Count it separately.
 
+### Choose how each tool runs
+
+Do this before the confirmation. A different model often writes different free-text arguments, so recorded results miss and the replay fails.
+
+1. List the agent's tools from its code.
+2. For each tool, decide whether the model writes its arguments as free text (a search query, a SQL query, a URL, a message). If it does, recorded results will almost always miss on a different model.
+3. For each such tool, check from the code whether it is read-only with no outside effects (for example, a search over local files or a local index).
+   - If it is: propose running that tool live, and only that tool, in the one approval. Use a per-tool policy and keep recorded results for everything else:
+
+```json
+{"default": {"type": "history", "scope": "baseline", "on_miss": "fail"}, "tools": {"search": {"type": "passthrough"}}}
+```
+
+Explain in plain words why it's safe: "Search only reads local passages and changes nothing." Use the tool's real name, and describe what that tool actually does.
+
+   - If it has outside effects (sends, writes, pays, calls an external service): keep recorded results, and warn the user that many replays may fail as tool misses, which would make the result unclear. Running it live needs a safe test setup and a separate approval.
+4. Show the tool policy for each tool in the confirmation in section 6.
+
 ## 6. Confirm once
 
 Show the user all of the following, then wait. Do not create an experiment or start a run before they approve.
@@ -125,11 +143,11 @@ Show the user all of the following, then wait. Do not create an experiment or st
 - The models, their provider model ids, and their sources, including the floor
 - The number of sessions, and whether this is a first look
 - What each check looks at
-- How tools behave: recorded results from the session being replayed; a call with different arguments fails; nothing is sent to a live system
+- The tool policy for each tool: which tools replay recorded results, and which read-only tools run live. For each live tool, say in plain words why it is safe. A call that stays on recorded results fails when its arguments differ
 - The total work, with cost as an estimate: one replay per session per candidate, plus one scoring of the current model, plus judge calls when a judge is used. Give a dollar figure only from prices the user or the suggestion already supplied. Otherwise give the call counts and say the dollar figure is unknown. Say that Kitaru may not have prices for new models. If so, the report shows token counts instead of cost
 - The limits in the report section below
 
-One approval covers creating the experiments and starting the runs. If the user wants a live tool, stop. That needs a separate approval that names the safe test setup. Do not fold it into this yes.
+One approval covers creating the experiments, starting the runs, and any read-only tool proposed for live use. A tool with outside effects stays on recorded results. Running that tool live needs a separate approval that names the safe test setup. Do not fold it into this yes.
 
 ## 7. Run
 
@@ -143,7 +161,7 @@ kitaru worker start --concurrency 2
 
 If a worker is already running at another concurrency, tell the user and ask before restarting it at 2. On HTTP 429, lower the concurrency. Do not add workers.
 
-2. Create one experiment per candidate. Change only the model. Copy the evaluator list, the evaluator params, and the tool policy onto every experiment.
+2. Create one experiment per candidate. Change only the model. Copy the evaluator list, the evaluator params, and the tool policy from the confirmation onto every experiment. When every tool stays on recorded results, use:
 
 ```bash
 kitaru experiment create NAME \
@@ -151,6 +169,16 @@ kitaru experiment create NAME \
   --evaluator EVALUATOR@VERSION \
   --override '{"model": "PROVIDER_MODEL_ID"}' \
   --tool-policy '{"default": {"type": "history", "scope": "baseline", "on_miss": "fail"}}'
+```
+
+When the confirmation runs a read-only tool live, pass that per-tool policy instead. Keep recorded results for every other tool. Replace `search` with the tool's real name:
+
+```bash
+kitaru experiment create NAME \
+  --agent AGENT \
+  --evaluator EVALUATOR@VERSION \
+  --override '{"model": "PROVIDER_MODEL_ID"}' \
+  --tool-policy '{"default": {"type": "history", "scope": "baseline", "on_miss": "fail"}, "tools": {"search": {"type": "passthrough"}}}'
 ```
 
 Repeat `--evaluator` for each check. Repeat `--evaluator-params` for each configured check. The override fields are `model`, `system_prompt`, `prompt`, and `model_params`. Set `model` only.
