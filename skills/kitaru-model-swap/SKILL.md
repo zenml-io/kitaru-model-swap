@@ -1,0 +1,273 @@
+---
+name: kitaru-model-swap
+description: Test model suggestions on an agent's recorded Kitaru sessions and report which ones hold up and what they cost. Use when the user asks which model to use, whether a cheaper or open-weights model would work, whether a recommendation holds up, or to compare two or more models on their agent.
+---
+
+# Kitaru Model Swap
+
+Public benchmarks give you a shortlist. Your own evals give you the answer.
+
+Test suggestions on the user's own agent and write a markdown report. The user decides whether to switch. Do not tell them to ship a model.
+
+This skill stands alone. Do not require another Kitaru skill, and do not send the user to the Kitaru UI to finish.
+
+## Rules for the whole run
+
+- Prefix every `kitaru` command with `KITARU_ACTIVE_SKILL=kitaru-model-swap`.
+- Before you rely on a flag, run `kitaru schema` for that command, or `kitaru <command> --help`. If the installed CLI disagrees with this skill, follow the CLI.
+- Stay neutral about where a suggestion came from. Test it. Do not comment on the source.
+- Write every model as the provider's own model id. A gateway id, such as an OpenRouter id, does not go in the override. If you cannot tell which id the agent's framework sends to that provider, ask the user.
+- Test at most four candidate models. One of them is a cheap floor model.
+- Get one approval before any paid run. A live tool needs a separate approval.
+- Check that a key is present by testing that the variable is non-empty, or that a Kitaru connection exists. Never print a secret, a prefix, or a length. A key in this shell does not mean a worker that is already running can see it.
+- Score every model, including the current one, with the same checks on the same sessions.
+
+## 1. Check setup
+
+1. Run `kitaru status`.
+2. If the user named an agent, page `kitaru session list --agent AGENT` until you know whether it has recorded sessions. If they did not name one, run `kitaru agent list` and ask which agent.
+
+Stop and send the user to https://docs.zenml.io/kitaru/getting-started/quickstart when any of these are true:
+
+- `kitaru` is not installed
+- status shows the CLI is not connected
+- the agent has no recorded sessions
+
+Setting up recording is out of scope. Do not register an agent or import traces.
+
+## 2. Understand the agent
+
+1. Read what the agent does from the repo and from `kitaru agent get AGENT`. Ask only for what those do not already say.
+2. Read `kitaru agent version get AGENT@VERSION`. Note the current model, the framework, and the run spec.
+3. Ask which two of cost, speed, and quality matter most.
+
+Stop in these cases:
+
+- `run_spec.runtime_capabilities.overrides` is false. Kitaru cannot swap the model on this version. Agents imported from Langfuse, Braintrust, LangSmith, Logfire, or Arize Phoenix are in this group. Say that, and stop.
+- The version has no run spec, so a worker has no command to start. Stop.
+- `run_spec.runtime_capabilities.tool_policies` is false. The history policy below would not stick, and the server default can call live tools. Stop. A live run needs its own approval and a safe test setup, which is a different pass.
+
+## 3. Make a shortlist
+
+1. Ask where the suggestions come from: a pasted Pydantic selector result, a leaderboard, or the user's own list. Do not fetch those pages unless the user asks you to.
+2. Keep up to three suggestions. If they offer more, ask which three to test this pass.
+3. Record each suggestion's source in the user's words.
+4. Add one cheap floor model from a provider the worker can already call. Prefer the same provider as the current model. If you are not sure which current id is the cheap one, ask the user to name it. Its source is "cheap floor". If a suggestion is already that cheap model, use it as the floor and do not add another.
+5. Drop a suggestion that is the current model. Tell the user you left it out because it is the model already in use.
+6. Translate every remaining id to the provider's own model id.
+7. Show the shortlist, with sources, and let the user edit it. Continue with their edited list. Four candidates is still the maximum.
+8. For each provider on the shortlist, check that the worker has a key. If a key is missing, ask the user to add it and restart the worker, then stop before any paid run.
+
+## 4. Check sessions and pin a cohort
+
+1. Page `kitaru session list --agent AGENT`.
+2. Prefer 30 or more completed sessions. Under 15, tell the user this can only be a first look. Repeat that in the confirmation and in the report.
+3. Read enough sessions to find hard cases: tool errors, empty or failed answers, long tool sequences, and any session the user names. Include those, and say why each one is a hard case.
+4. Look through session metadata for a shared conversation, thread, or ticket id. When several sessions are one conversation, keep them together. Remember that id for the report.
+5. Write the chosen session ids to a file, one uuid per line.
+6. Create the cohort with one selector:
+
+```bash
+kitaru cohort create NAME --agent AGENT --sessions-file FILE
+```
+
+Use `--tag TAG` when the user already has a tag for this set. `--all` selects every session in the workspace, not only this agent. Use `--all` only when the user wants that and you have checked the sessions belong to this agent.
+
+7. When the create command is given a selector, it also creates the first cohort version. Keep that version id. That id is the pin. Pass it to every run.
+8. Run `kitaru cohort version create` only when membership changes later. Confirm its flags with `kitaru schema cohort version create`. A version with no added or removed sessions needs `--allow-unchanged`.
+
+## 5. Set up checks
+
+Ask this, in these words: "What does a correct answer look like? Give me 2 or 3 rules."
+
+Every model, including the current one, gets the same checks. The question is whether a candidate is worse or better than what the user has now. No perfect answer key is required.
+
+Always include these built-in checks:
+
+- `kitaru/cost`
+- `kitaru/latency`
+- `kitaru/tool-health`
+
+Resolve each name to an exact version with `kitaru evaluator list`, and pass that `name@version` into the experiment. An experiment's settings lock once it has a run. If any of the three is missing, say so and stop.
+
+Turn each of the user's rules into one check. Show the rule and the check you chose, and wait for the user to confirm, before you register anything.
+
+**Clear-cut.** The evidence is visible in a tool call or an output field. Use a built-in configured rule first:
+
+- `kitaru/tool-policy`, including numeric limits (`required_tools`, `forbidden_tools`, `max_calls_per_tool`, `numeric_rules`)
+- `kitaru/output-contract` (`expected`, `required_paths`, `type_requirements`)
+- `kitaru/workflow-conformance` (`expected_tools` plus `mode`: `exact_order`, `in_order`, `contains_all`, or `exact_set`)
+
+Pass parameters with `--evaluator-params 'EVALUATOR@VERSION={"..."}'`. If a parameter is rejected, read `kitaru evaluator get EVALUATOR@VERSION` and `kitaru schema experiment create`.
+
+Write a small Python evaluator only when none of those three can see the evidence. Show the code to the user before you register it. Then:
+
+```bash
+kitaru evaluator test PATH --entrypoint FUNCTION
+kitaru evaluator register NAME --agent-id AGENT_ID --script PATH --entrypoint FUNCTION
+```
+
+`--agent` is the same flag as `--agent-id`. Scope the evaluator to this agent.
+
+**Needs judgment.** Use one LLM judge for all of those rules together. Prefer a judge model from a family that is not on the shortlist. If the only judge you can run is on the shortlist, say so and wait for the user to accept it. Reuse a judge already returned by `kitaru evaluator list` when it can ask these questions. Otherwise register one, and show the questions before you attach them. Confirm the register command with `kitaru schema evaluator register`. A judge sends session content to that provider. Say that in the confirmation, and include it in the cost estimate.
+
+Use the same judge version and the same questions on every candidate, including the current model's baseline scoring.
+
+A check with no evidence for a session gives no result. `passed` stays unset. That is neither a pass nor a fail. Count it separately.
+
+## 6. Confirm once
+
+Show the user all of the following, then wait. Do not create an experiment or start a run before they approve.
+
+- The question being answered
+- The models, their provider model ids, and their sources, including the floor
+- The number of sessions, and whether this is a first look
+- What each check looks at
+- How tools behave: recorded results from the session being replayed; a call with different arguments fails; nothing is sent to a live system
+- The total work, with cost as an estimate: one replay per session per candidate, plus one scoring of the current model, plus judge calls when a judge is used. Give a dollar figure only from prices the user or the suggestion already supplied. Otherwise give the call counts and say the dollar figure is unknown
+- The limits in the report section below
+
+One approval covers creating the experiments and starting the runs. If the user wants a live tool, stop. That needs a separate approval that names the safe test setup. Do not fold it into this yes.
+
+## 7. Run
+
+Do this only after the approval.
+
+1. Use a worker at concurrency 2. Check `kitaru worker list`. If none is running, start one in the background and leave it up until the runs settle:
+
+```bash
+kitaru worker start --concurrency 2
+```
+
+If a worker is already running at another concurrency, tell the user and ask before restarting it at 2. On HTTP 429, lower the concurrency. Do not add workers.
+
+2. Create one experiment per candidate. Change only the model. Copy the evaluator list, the evaluator params, and the tool policy onto every experiment.
+
+```bash
+kitaru experiment create NAME \
+  --agent AGENT \
+  --evaluator EVALUATOR@VERSION \
+  --override '{"model": "PROVIDER_MODEL_ID"}' \
+  --tool-policy '{"default": {"type": "history", "scope": "baseline", "on_miss": "fail"}}'
+```
+
+Repeat `--evaluator` for each check. Repeat `--evaluator-params` for each configured check. The override fields are `model`, `system_prompt`, `prompt`, and `model_params`. Set `model` only.
+
+Settings lock once the experiment has a run. If the model, the checks, or the tool policy need to change, create a new experiment.
+
+3. Start one run per experiment. Pass the pinned cohort version and the same agent version every time:
+
+```bash
+kitaru experiment run start EXPERIMENT \
+  --cohort-version ID \
+  --agent AGENT@VERSION \
+  --baseline-evaluation-mode if_missing
+```
+
+`if_missing` scores the current model once and reuses that score for every candidate.
+
+4. Watch each run until it settles:
+
+```bash
+kitaru experiment run watch RUN_ID
+```
+
+5. There is no retry command. A rate limit, a timeout, or a worker error can be re-run. Ask first. Those sessions are already in the pinned version. Create a new cohort version that removes every other session, so the new version contains only the infrastructure failures. Keep the new version id, and start a second run in the same experiment with that id. Confirm the flags with `kitaru schema cohort version create`. Leave failures the model caused as they are, including a wrong answer and a token-limit stop. If you cannot tell which kind of failure it is, ask, and do not re-run it while you are unsure.
+
+## 8. Read the results
+
+A run shows failed when any single replay failed. That status is not the model's score.
+
+```bash
+kitaru experiment run get RUN_ID --aggregate
+```
+
+The aggregate keeps pairs for only the latest 50 replays. Also page every replay, following the cursor until the pages end:
+
+```bash
+kitaru replay list --filter '{"field":"experiment_run_id","op":"eq","value":"RUN_ID"}'
+```
+
+Each replay has its baseline session, result session, status, and error. Page every check the same way:
+
+```bash
+kitaru evaluation list --filter '{"field":"experiment_run_id","op":"eq","value":"RUN_ID"}'
+```
+
+A completed replay can still fail a rule.
+
+Count a tool miss when the replay error says there is no history result for a tool. The candidate called that tool with arguments the recording does not have, so the replay failed closed. A tool miss is separate from a wrong answer. If many replays are tool misses, you may suggest a passthrough run against a safe test setup as the next step. It needs its own approval. Do not start it in this pass.
+
+Use the aggregate as a check on your own counts. The report comes from the full replay pages.
+
+## 9. Write the report
+
+Run this skill's `scripts/build_report.py`, in the `scripts` directory beside this file. Read `python scripts/build_report.py --help` and pass the run ids, the cohort version, and the shortlist it asks for. The markdown file it writes in the user's project is the report.
+
+The report must follow the shape below. If the script is not in the installed skill, write `kitaru-model-swap-report.md` in the user's project in that shape, and say the script was missing.
+
+### Verdicts
+
+One line per suggestion, then one line of evidence. Use one of these, with the source filled in:
+
+- Suggested by SOURCE: holds up on your agent
+- Suggested by SOURCE: doesn't hold up on your agent
+- Suggested by SOURCE: unclear on your agent
+
+Compare the candidate with the current model on the same sessions and the same checks.
+
+- **holds up:** no worse on the user's rules, and better or no worse on the two priorities they named.
+- **doesn't hold up:** worse on a user rule, or worse on a named priority.
+- **unclear:** fewer than 15 sessions, many checks with no evidence, tool misses are most of the failures, or the results conflict. Also use unclear when a suggestion only looks acceptable because the floor model passed and the sessions may be too easy. A suggestion that is worse than the current model still doesn't hold up.
+
+The floor is not a suggestion. It has its own section.
+
+### Table
+
+One table. The current model is the first row. The floor is the last row, labeled as the floor.
+
+| Model | Pass rate | Completed / attempted | Failed | Tool misses | Cost per passed task | List price | Latency | Tool calls | Token-limit stops |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+- **Pass rate:** user-rule checks only, as `passed/scored`, with the no-evidence count beside it. Cost, latency, and tool misses are not the pass rate.
+- **Completed / attempted:** replays that produced a result session, over replays started.
+- **Failed:** replays that failed for a reason other than a tool miss or a token-limit stop.
+- **Tool misses:** history misses.
+- **Cost per passed task:** the sum of `kitaru/cost` on tasks that passed the user rules, divided by how many passed. Write `n/a` when none passed.
+- **List price:** a price the user or the suggestion already supplied. Write `unknown` otherwise. Do not open a pricing page unless the user asks.
+- **Latency:** the median from `kitaru/latency` on completed replays. Say that it is the median.
+- **Tool calls:** the median tool-call count on completed replays.
+- **Token-limit stops:** replays whose error says the model hit a context or output limit.
+
+### What changed
+
+For each candidate, count sessions that improved, regressed, or stayed unchanged against the current model on the user rules. A session with no evidence on either side goes in the no-evidence count, not in those three. List each regressed session by ticket or conversation id when you have one, otherwise by session id.
+
+### Floor model
+
+If the floor model also passed the user rules, say the sessions may be too easy.
+
+### Limits
+
+State the limits that apply to this run:
+
+- The session count, and that under 15 sessions this is a first look
+- A different tool argument fails the replay and counts as a tool miss, because tools replay recorded results
+- A check with no evidence is neither a pass nor a fail
+- A failed run status means at least one replay failed
+- The aggregate pairs only the latest 50 replays; this report uses every replay
+- Cost is an estimate, and a missing list price is unknown
+- The report does not choose a model
+
+## 10. Suggest one next step
+
+Suggest one next step the evidence supports. The user decides whether to take it.
+
+Pick one:
+
+- Add harder sessions and run again, when the set is small or the floor model also passed
+- Re-run only the infrastructure failures, after they approve that second run
+- Try passthrough on a safe test setup, when tool misses dominate, and ask for that separate approval
+- Stop after the report, when the comparison is complete enough for them to decide
+
+Do not recommend a model. The user decides whether to switch.
