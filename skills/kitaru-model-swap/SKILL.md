@@ -28,6 +28,8 @@ Check which case this is before asking. Look for `kitaru` on `PATH` and in the p
 
 If those checks do not settle the case, ask which of the three the user is in.
 
+If Kitaru's own skills are already installed, this skill should be invoked by name (`/kitaru-model-swap`) so the agent follows it. Those skills include `kitaru-replay-experiment`, whose rules conflict with this skill mid-run.
+
 ### Case 1. Already on Kitaru
 
 The CLI is connected and this agent has sessions recorded by a Kitaru adapter. This is path A. Continue with section 2. Do not register an agent or import traces.
@@ -36,12 +38,12 @@ If `kitaru status` reaches the server but says the credential was rejected or ex
 
 ### Case 2. Traces in another system, and no Kitaru yet
 
-The traces are in Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix. Follow `references/importer-path.md` for the exact flags. This becomes path B.
+The traces are in Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix. Follow `references/importer-path.md` for the import flags. This becomes path B.
 
-The installer downloads and runs a script. Show this command and ask before running it. Run it in the agent's repository. Do not copy the install steps into the conversation. Follow the installer and https://docs.zenml.io/kitaru/getting-started/installation.
+The installer downloads and runs a script. Show this command and ask before running it. Run it in the agent's repository. Do not copy the install steps into the conversation. Follow the installer and https://docs.zenml.io/kitaru/getting-started/installation. Pass `--no-skills`. Without that flag the installer installs Kitaru's own skills globally, including `kitaru-replay-experiment`, whose rules conflict with this skill mid-run. Tell the user they can add Kitaru's skills later with `npx skills add zenml-io/kitaru-skills`.
 
 ```bash
-curl -fsSL https://kitaru.ai/install | bash
+curl -fsSL https://kitaru.ai/install | bash -s -- --no-skills
 ```
 
 Inside that project, later commands are `uv run kitaru`. Let the user choose a server, then they run the login themselves. It is an interactive sign-in. Never sign in for them. Say that importing copies their real traces into Kitaru, and that those traces may contain customer data. Local keeps that copy on their machine.
