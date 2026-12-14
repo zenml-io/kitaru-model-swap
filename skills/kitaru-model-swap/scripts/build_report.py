@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Build the Kitaru model-swap report from finished runs.
 
-This file loads the run description and the Kitaru rows the report needs.
-Later steps compute the numbers and write the markdown and HTML files.
+This file loads finished Kitaru runs and writes the markdown and HTML reports.
 """
 
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import math
 import os
@@ -1166,6 +1166,113 @@ def _cost_limit(rows: list[ModelRow]) -> str:
     return " ".join(parts)
 
 
+TABLE_HEADER = [
+    "Model",
+    "Pass rate",
+    "Completed / attempted",
+    "Failed",
+    "Tool misses",
+    "Cost per passed task",
+    "Input tokens per task",
+    "Output tokens per task",
+    "List price",
+    "Latency",
+    "Tool calls",
+    "Token-limit stops",
+]
+
+
+def _table_cells(row: ModelRow) -> list[str]:
+    if row.current:
+        completed = failed = misses = stops = "n/a"
+    else:
+        completed = f"{row.completed}/{row.attempted}"
+        failed = str(row.failed_replays)
+        misses = str(row.tool_misses)
+        stops = str(row.token_limit_stops)
+    return [
+        row.short_name,
+        _fmt_pass_rate(row),
+        completed,
+        failed,
+        misses,
+        _cost_phrase(row),
+        _fmt_count(row.input_tokens),
+        _fmt_count(row.output_tokens),
+        _fmt_price(row.list_price_per_1m),
+        _fmt_latency(row),
+        _fmt_count(row.tool_calls),
+        stops,
+    ]
+
+
+def _limit_items(spec: RunSpec, report: ReportModel) -> list[str]:
+    """The limits section 9 asks the report to state."""
+    items: list[str] = []
+    if report.session_count < 15:
+        items.append(
+            f"This run scored {report.session_count} sessions, so it is a first look. "
+            "Under 15 sessions the verdict is unclear."
+        )
+    else:
+        items.append(
+            f"This run scored {report.session_count} sessions. "
+            "Under 15 sessions this is a first look."
+        )
+    noise = int(spec.thresholds["noise_sessions"])
+    ratio = _format_threshold(spec.thresholds["clearly_worse_ratio"])
+    items.append(
+        f"A difference of 1 or 2 sessions can be normal variation. "
+        f"The noise margin used here is {noise} sessions."
+    )
+    items.append(
+        f"Clearly worse used a threshold of {ratio}. "
+        "Below that, cost or speed counts as no worse. Quality still uses net regressions."
+    )
+    items.append(_tool_policy_limit(spec.tool_policy))
+    no_evidence = sum(row.no_evidence for row in report.rows)
+    if no_evidence:
+        items.append(
+            f"{no_evidence} session results had no evidence. "
+            "A check with no evidence is neither a pass nor a fail."
+        )
+    else:
+        items.append(
+            "No session in this run lacked evidence. "
+            "A check with no evidence is neither a pass nor a fail."
+        )
+    if report.infra_failures:
+        items.append(
+            f"{report.infra_failures} replays failed for an infrastructure reason. "
+            "A failed run status means at least one replay failed."
+        )
+    else:
+        items.append(
+            "No replay failed for an infrastructure reason. "
+            "A failed run status means at least one replay failed."
+        )
+    items.append(
+        "The aggregate pairs only the latest 50 replays. This report uses every replay."
+    )
+    items.append(_cost_limit(report.rows))
+    items.append(
+        "The current model is scored on its original recorded sessions, while candidates "
+        "run as fresh replays from the same inputs. Some difference can come from that, "
+        "not from the model."
+    )
+    items.append(
+        "Replay latency includes worker and agent startup, so it isn't comparable "
+        "with the original recordings. The current model's latency is the original recording."
+    )
+    if "speed" in spec.priorities:
+        items.append(
+            "Speed is a named priority. It is not judged against the recorded baseline. "
+            "A fair comparison needs the current model replayed the same way."
+        )
+    items.append("The report does not choose a model. You decide whether to switch.")
+    return items
+
+
 def write_markdown(path: Path, spec: RunSpec, report: ReportModel) -> None:
     """Write the section 9 report. This file is the source of truth."""
     lines: list[str] = ["# Model swap report", ""]
@@ -1196,45 +1303,10 @@ def write_markdown(path: Path, spec: RunSpec, report: ReportModel) -> None:
     lines.append("")
     lines.append("Latency, token counts, and tool calls are medians.")
     lines.append("")
-    header = [
-        "Model",
-        "Pass rate",
-        "Completed / attempted",
-        "Failed",
-        "Tool misses",
-        "Cost per passed task",
-        "Input tokens per task",
-        "Output tokens per task",
-        "List price",
-        "Latency",
-        "Tool calls",
-        "Token-limit stops",
-    ]
-    lines.append("| " + " | ".join(header) + " |")
-    lines.append("| " + " | ".join("---" for _ in header) + " |")
+    lines.append("| " + " | ".join(TABLE_HEADER) + " |")
+    lines.append("| " + " | ".join("---" for _ in TABLE_HEADER) + " |")
     for row in report.rows:
-        if row.current:
-            completed = failed = misses = stops = "n/a"
-        else:
-            completed = f"{row.completed}/{row.attempted}"
-            failed = str(row.failed_replays)
-            misses = str(row.tool_misses)
-            stops = str(row.token_limit_stops)
-        cells = [
-            row.short_name,
-            _fmt_pass_rate(row),
-            completed,
-            failed,
-            misses,
-            _cost_phrase(row),
-            _fmt_count(row.input_tokens),
-            _fmt_count(row.output_tokens),
-            _fmt_price(row.list_price_per_1m),
-            _fmt_latency(row),
-            _fmt_count(row.tool_calls),
-            stops,
-        ]
-        lines.append("| " + " | ".join(_md_cell(cell) for cell in cells) + " |")
+        lines.append("| " + " | ".join(_md_cell(cell) for cell in _table_cells(row)) + " |")
     lines.append("")
     lines.append("## What changed")
     lines.append("")
@@ -1281,67 +1353,8 @@ def write_markdown(path: Path, spec: RunSpec, report: ReportModel) -> None:
     lines.append("")
     lines.append("## Limits")
     lines.append("")
-    if report.session_count < 15:
-        lines.append(
-            f"- This run scored {report.session_count} sessions, so it is a first look. "
-            "Under 15 sessions the verdict is unclear."
-        )
-    else:
-        lines.append(
-            f"- This run scored {report.session_count} sessions. "
-            "Under 15 sessions this is a first look."
-        )
-    noise = int(spec.thresholds["noise_sessions"])
-    ratio = _format_threshold(spec.thresholds["clearly_worse_ratio"])
-    lines.append(
-        f"- A difference of 1 or 2 sessions can be normal variation. "
-        f"The noise margin used here is {noise} sessions."
-    )
-    lines.append(
-        f"- Clearly worse used a threshold of {ratio}. "
-        "Below that, cost or speed counts as no worse. Quality still uses net regressions."
-    )
-    lines.append(f"- {_tool_policy_limit(spec.tool_policy)}")
-    no_evidence = sum(row.no_evidence for row in report.rows)
-    if no_evidence:
-        lines.append(
-            f"- {no_evidence} session results had no evidence. "
-            "A check with no evidence is neither a pass nor a fail."
-        )
-    else:
-        lines.append(
-            "- No session in this run lacked evidence. "
-            "A check with no evidence is neither a pass nor a fail."
-        )
-    if report.infra_failures:
-        lines.append(
-            f"- {report.infra_failures} replays failed for an infrastructure reason. "
-            "A failed run status means at least one replay failed."
-        )
-    else:
-        lines.append(
-            "- No replay failed for an infrastructure reason. "
-            "A failed run status means at least one replay failed."
-        )
-    lines.append(
-        "- The aggregate pairs only the latest 50 replays. This report uses every replay."
-    )
-    lines.append(f"- {_cost_limit(report.rows)}")
-    lines.append(
-        "- The current model is scored on its original recorded sessions, while candidates "
-        "run as fresh replays from the same inputs. Some difference can come from that, "
-        "not from the model."
-    )
-    lines.append(
-        "- Replay latency includes worker and agent startup, so it isn't comparable "
-        "with the original recordings. The current model's latency is the original recording."
-    )
-    if "speed" in spec.priorities:
-        lines.append(
-            "- Speed is a named priority. It is not judged against the recorded baseline. "
-            "A fair comparison needs the current model replayed the same way."
-        )
-    lines.append("- The report does not choose a model. You decide whether to switch.")
+    for item in _limit_items(spec, report):
+        lines.append(f"- {item}")
     lines.append("")
     lines.append("## Next step")
     lines.append("")
@@ -1349,6 +1362,190 @@ def write_markdown(path: Path, spec: RunSpec, report: ReportModel) -> None:
     lines.append("")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def _esc(value: str) -> str:
+    return html.escape(value, quote=True)
+
+
+def _bar_chart(title: str, items: list[tuple[str, float, str]]) -> str:
+    """One inline SVG bar chart. Values are scaled to the largest bar."""
+    width = 720
+    label_w = 210
+    value_w = 170
+    bar_h = 18
+    gap = 14
+    top = 4
+    peak = max((value for _label, value, _text in items), default=0.0)
+    if peak <= 0:
+        peak = 1.0
+    plot_w = width - label_w - value_w
+    height = top + max(len(items), 1) * (bar_h + gap)
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        f'role="img" aria-label="{_esc(title)}">',
+        f"<title>{_esc(title)}</title>",
+    ]
+    for index, (label, value, text) in enumerate(items):
+        y = top + index * (bar_h + gap)
+        bar_w = max(0.0, value) / peak * plot_w
+        parts.append(
+            f'<text x="0" y="{y + 14}" font-size="13" font-family="sans-serif" '
+            f'fill="#1c1c1c">{_esc(label)}</text>'
+        )
+        parts.append(
+            f'<rect x="{label_w}" y="{y}" width="{bar_w:.1f}" height="{bar_h}" '
+            f'fill="#2f5d50"/>'
+        )
+        parts.append(
+            f'<text x="{label_w + bar_w + 8:.1f}" y="{y + 14}" font-size="13" '
+            f'font-family="sans-serif" fill="#1c1c1c">{_esc(text)}</text>'
+        )
+    parts.append("</svg>")
+    return "\n".join(parts)
+
+
+_PAGE_STYLE = """
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  line-height: 1.45;
+  color: #1c1c1c;
+  background: #fff;
+  max-width: 1100px;
+  margin: 2rem auto;
+  padding: 0 1.25rem 3rem;
+}
+h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+h2 { font-size: 1.2rem; margin-top: 2rem; }
+h3 { font-size: 1rem; margin-bottom: 0.25rem; }
+p, li { font-size: 0.95rem; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 0.82rem; }
+th, td {
+  border: 1px solid #c8c8c8;
+  padding: 0.35rem 0.45rem;
+  vertical-align: top;
+  text-align: left;
+}
+th { background: #f3f3f3; }
+svg { width: 100%; height: auto; }
+.note { color: #333; }
+@media print {
+  @page { margin: 14mm; }
+  body { max-width: none; margin: 0; padding: 0; background: #fff; color: #000; }
+  h2, h3 { break-after: avoid; }
+  table, svg, section { break-inside: avoid; }
+  .table-wrap { overflow: visible; }
+  table { min-width: 0; width: 100%; font-size: 8pt; }
+  th, td { padding: 1px 3px; }
+  th { background: #fff; }
+  a { color: inherit; text-decoration: none; }
+}
+"""
+
+
+def write_html(path: Path, spec: RunSpec, report: ReportModel) -> None:
+    """Write the same report as one self-contained page."""
+    suggestions = [row for row in report.rows if not row.current and not row.floor]
+    pass_items = [
+        (
+            row.short_name,
+            (row.passed / row.scored) if row.scored else 0.0,
+            _fmt_pass_rate(row),
+        )
+        for row in report.rows
+    ]
+    cost_items = [
+        (
+            row.short_name,
+            row.cost_per_passed if row.cost_per_passed is not None else 0.0,
+            _cost_phrase(row),
+        )
+        for row in report.rows
+    ]
+    parts: list[str] = [
+        "<!DOCTYPE html>",
+        '<html lang="en">',
+        "<head>",
+        '<meta charset="utf-8">',
+        "<title>Model swap report</title>",
+        f"<style>{_PAGE_STYLE}</style>",
+        "</head>",
+        "<body>",
+        "<h1>Model swap report</h1>",
+        '<p class="note">Print this page to save a PDF. This file stands alone.</p>',
+        f"<p>Agent: {_esc(spec.agent)} ({_esc(spec.agent_version)})</p>",
+        f"<p>Current model: {_esc(spec.current_model)}</p>",
+        f"<p>Priorities: {_esc(', '.join(spec.priorities))}</p>",
+        "<p>Rule checks: "
+        + _esc(", ".join(check.label for check in spec.rule_checks))
+        + "</p>",
+        "<h2>Verdicts</h2>",
+    ]
+    if not suggestions:
+        parts.append("<p>No suggestions were in this run.</p>")
+    for row in suggestions:
+        parts.append(
+            f"<p><strong>Suggested by {_esc(row.source)}: "
+            f"{_esc(row.short_name)} {_esc(row.verdict or '')} on your agent</strong></p>"
+        )
+        parts.append(f"<p>{_esc(row.evidence)}</p>")
+    parts.append("<p>The floor is not a suggestion. It has its own section.</p>")
+    parts.append("<h2>Pass rate</h2>")
+    parts.append(_bar_chart("Pass rate per model", pass_items))
+    parts.append("<h2>Cost per passed task</h2>")
+    parts.append(_bar_chart("Cost per passed task per model", cost_items))
+    parts.append("<h2>Table</h2>")
+    parts.append("<p>Latency, token counts, and tool calls are medians.</p>")
+    parts.append('<div class="table-wrap"><table>')
+    parts.append("<thead><tr>" + "".join(f"<th>{_esc(name)}</th>" for name in TABLE_HEADER) + "</tr></thead>")
+    parts.append("<tbody>")
+    for row in report.rows:
+        cells = "".join(f"<td>{_esc(cell)}</td>" for cell in _table_cells(row))
+        parts.append(f"<tr>{cells}</tr>")
+    parts.append("</tbody></table></div>")
+    parts.append("<h2>What changed</h2>")
+    parts.append(
+        "<p>A session improved when it fails on the current model and passes on the candidate. "
+        "It regressed when the reverse is true. It stayed unchanged when both pass or both fail. "
+        "A session with no evidence on either side is counted separately.</p>"
+    )
+    for row in report.rows:
+        if row.current:
+            continue
+        parts.append(f"<h3>{_esc(row.short_name)}</h3>")
+        if row.floor:
+            parts.append(f"<p>Floor model. Source: {_esc(row.source)}.</p>")
+        else:
+            parts.append(f"<p>Suggested by {_esc(row.source)}.</p>")
+        net = "n/a" if row.net_regressions is None else _signed(row.net_regressions)
+        parts.append(
+            f"<p>{row.improved} improved, {row.regressed} regressed, "
+            f"{row.unchanged} unchanged. Net regressions {_esc(net)}.</p>"
+        )
+        if row.comparison_no_evidence:
+            parts.append(
+                f"<p>{row.comparison_no_evidence} sessions had no evidence on one side, "
+                "so they are not in those three counts.</p>"
+            )
+        if row.regressed_labels:
+            parts.append("<p>Regressed sessions:</p><ul>")
+            for label in row.regressed_labels:
+                parts.append(f"<li>{_esc(label)}</li>")
+            parts.append("</ul>")
+        else:
+            parts.append("<p>No sessions regressed.</p>")
+    parts.append("<h2>Floor model</h2>")
+    parts.append(f"<p>{_esc(report.floor_text)}</p>")
+    parts.append("<h2>Limits</h2><ul>")
+    for item in _limit_items(spec, report):
+        parts.append(f"<li>{_esc(item)}</li>")
+    parts.append("</ul>")
+    parts.append("<h2>Next step</h2>")
+    parts.append(f"<p>{_esc(report.next_step)}</p>")
+    parts.append("</body></html>")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(parts) + "\n", encoding="utf-8")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1421,17 +1618,21 @@ def _print_summary(report: ReportModel) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Load the runs, compute the report, and write the markdown file."""
+    """Load the runs, compute the report, and write both files."""
     args = build_parser().parse_args(argv)
     try:
         spec = load_run_file(Path(args.run_file))
         loaded = load_kitaru(KitaruClient(args.kitaru_cmd), spec)
         report = compute_report(spec, loaded)
-        destination = Path(args.output_dir) / "kitaru-model-swap-report.md"
-        write_markdown(destination, spec, report)
+        output_dir = Path(args.output_dir)
+        markdown_path = output_dir / "kitaru-model-swap-report.md"
+        html_path = output_dir / "kitaru-model-swap-report.html"
+        write_markdown(markdown_path, spec, report)
+        write_html(html_path, spec, report)
     except ReportError as exc:
         fail(str(exc))
-    print(f"wrote {destination}")
+    print(f"wrote {markdown_path}")
+    print(f"wrote {html_path}")
     _print_summary(report)
 
 
