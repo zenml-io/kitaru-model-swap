@@ -77,11 +77,78 @@ This skill needs existing traces, from Kitaru or from Langfuse, LangSmith, Brain
 2. Read `kitaru agent version get AGENT@VERSION`. Note the current model, the framework, and the run spec.
 3. Ask which two of cost, speed, and quality matter most.
 
-Stop in these cases:
+Use path B, the next section, when `run_spec.runtime_capabilities.overrides` is false, or when this agent's sessions are imports. That includes agents imported from Langfuse, Braintrust, LangSmith, Logfire, or Arize Phoenix.
 
-- `run_spec.runtime_capabilities.overrides` is false. Kitaru cannot swap the model on this version. Agents imported from Langfuse, Braintrust, LangSmith, Logfire, or Arize Phoenix are in this group. Say that, and stop.
+Stop on path A in these cases:
+
 - The version has no run spec, so a worker has no command to start. Stop.
 - `run_spec.runtime_capabilities.tool_policies` is false. The history policy below would not stick, and the server default can call live tools. Stop. A live run needs its own approval and a safe test setup, which is a different pass.
+
+## Path B. Swap the model through configuration
+
+Use this when section 2 sent you here. Sections 3, 4, and 5 still apply. The experiment commands in section 7 are path A. On this path the model changes through the run spec environment, one agent version per candidate. The exact flags and the input path are in `references/importer-path.md`.
+
+1. Find where the model is set. Look for an environment variable or config value, for example `OPENAI_MODEL`. When the model is hardcoded, propose the smallest change that reads it from an environment variable and keeps today's value as the default. Show the change and ask before editing.
+
+2. Make the agent runnable by a Kitaru worker. Install that provider's importer adapter in the agent's environment, for example `uv add "kitaru-langfuse-importer[adapter]"`. The package and class for each provider are in `references/importer-path.md`. Wrap the entry point the way the importer-backed adapter docs show, and keep the user's existing tracing. The worker does not put the baseline input on argv or stdin. The entrypoint calls `kitaru.task.get_task_inputs()` and passes that value into `adapter.run`. When the import grouped several turns, that value is the grouped object in the reference. Show the install and the code, and ask before editing.
+
+```python
+from kitaru.task import get_task_inputs
+from kitaru_langfuse_importer.adapter import LangfuseAdapter
+
+adapter = LangfuseAdapter()
+result = adapter.run(run_agent, get_task_inputs())
+```
+
+Use the adapter class for their provider. `run_async` is the async form.
+
+3. Register one agent version per candidate. Same command and working directory. Each version sets the model variable in its run spec environment. `runtime_capabilities` is not a CLI flag, and `--env` leaves both capabilities at the default `true`. Write a version spec. Do not combine `--spec` with `--command`, `--env`, or `--display-version`. The model name goes in `display_version` inside the spec.
+
+```yaml
+display_version: PROVIDER_MODEL_ID
+run_spec:
+  command: python agent.py
+  working_dir: .
+  env:
+    OPENAI_MODEL: PROVIDER_MODEL_ID
+  runtime_capabilities:
+    overrides: false
+    tool_policies: false
+```
+
+```bash
+kitaru agent version register AGENT --spec version.yaml
+```
+
+Register again for each candidate, with that candidate's model in `display_version` and in the environment. Versions are server-numbered. Keep each `AGENT@VERSION` for the run file and the experiment start.
+
+4. Every tool runs live. Kitaru cannot serve recorded tool results on this path. Check every tool in the code, not by its name. A tool that only reads, computes, or writes to memory in the process is fine. When any tool sends, writes to an outside system, pays, or calls an outside service, stop and explain. Path B needs a safe test setup for that tool, for example sandbox credentials. That is the user's call, with a separate approval. Also tell the user that each replay creates a new trace in their tracing provider.
+
+5. Create one experiment per candidate. No override. Tool policy is passthrough. Copy the evaluator list and evaluator params from the checks in section 5.
+
+```bash
+kitaru experiment create NAME \
+  --agent AGENT \
+  --evaluator EVALUATOR@VERSION \
+  --tool-policy '{"default": {"type": "passthrough"}}'
+```
+
+Repeat `--evaluator` for each check. Repeat `--evaluator-params` for each configured check. Do not pass `--override`. Do not use the history policy from section 7.
+
+Start each run with that candidate's agent version and the shared cohort version. The worker step in section 7 applies: concurrency 2.
+
+```bash
+kitaru experiment run start EXPERIMENT \
+  --cohort-version ID \
+  --agent AGENT@VERSION \
+  --baseline-evaluation-mode if_missing
+```
+
+`if_missing` scores the current model once, on the imported sessions, and reuses that score. When the run starts, write its id into that candidate's `run_id`.
+
+Write `kitaru-model-swap-run.json` as in section 7, with `"path": "B"`. Each candidate also has `"agent_version"` set to the version registered for that model.
+
+6. The worker needs the model provider's API key for each candidate, and the tracing provider's credentials so the adapter can fetch the new trace. The table is in `references/importer-path.md`. Model keys go in a secret referenced by `run_spec.secret_ids`, or in the worker environment. They are not plain environment values in the spec.
 
 ## 3. Make a shortlist
 
@@ -177,15 +244,22 @@ Show the user all of the following, then wait. Do not create an experiment or st
 - The models, their provider model ids, and their sources, including the floor
 - The number of sessions, and whether this is a first look
 - What each check looks at
-- The tool policy for each tool: which tools replay recorded results, and which read-only tools run live. For each live tool, say in plain words why it is safe. A call that stays on recorded results fails when its arguments differ
+- On path A, the tool policy for each tool: which tools replay recorded results, and which read-only tools run live. For each live tool, say in plain words why it is safe. A call that stays on recorded results fails when its arguments differ
 - The total work, with cost as an estimate: one replay per session per candidate, plus one scoring of the current model, plus judge calls when a judge is used. Give a dollar figure only from prices the user or the suggestion already supplied. Otherwise give the call counts and say the dollar figure is unknown. Say that Kitaru may not have prices for new models. If a list price was recorded, the report estimates cost from it. If neither a Kitaru cost nor a list price exists, the report shows token counts instead of cost
 - The limits in the report section below
 
-One approval covers creating the experiments, starting the runs, and any read-only tool proposed for live use. A tool with outside effects stays on recorded results. Running that tool live needs a separate approval that names the safe test setup. Do not fold it into this yes.
+On path B, also show:
+
+- The code changes made: the model variable, and the importer-backed entry point
+- The agent version registered for each candidate, and the model that version sets
+- That every tool runs live, and why that is safe for each tool
+- That each replay creates a new trace in their tracing provider
+
+One approval covers creating the experiments, starting the runs, and any read-only tool proposed for live use. A tool with outside effects stays on recorded results. Running that tool live needs a separate approval that names the safe test setup. Do not fold it into this yes. On path B every tool runs live, so that separate approval is required when any tool has outside effects, and the run waits for it.
 
 ## 7. Run
 
-Do this only after the approval.
+Do this only after the approval. These commands are path A. Path B uses the experiment commands in the path B section. The worker step below applies to both.
 
 1. Use a worker at concurrency 2. Check `kitaru worker list`. If none is running, start one in the background and leave it up until the runs settle:
 
@@ -372,14 +446,17 @@ The floor gets no verdict. It is not a suggestion. Read it in this order:
 State the limits that apply to this run:
 
 - The session count, and that under 15 sessions this is a first look
-- A different tool argument fails the replay and counts as a tool miss, because tools replay recorded results
+- On path A, a different tool argument fails the replay and counts as a tool miss, because tools replay recorded results
 - A check with no evidence is neither a pass nor a fail
 - A failed run status means at least one replay failed
 - The aggregate pairs only the latest 50 replays; this report uses every replay
 - Cost is an estimate, and a missing list price is unknown
 - When Kitaru has no price and a list price was recorded, cost is an estimate from that list price. When neither exists, cost is unknown and token counts are shown instead
-- The current model is scored on its original recorded sessions, while candidates run as fresh replays from the same inputs. Some difference can come from that, not from the model
-- Replay latency includes worker and agent startup, so it isn't comparable with the original recordings
+- On path A, the current model is scored on its original recorded sessions, while candidates run as fresh replays from the same inputs. Some difference can come from that, not from the model
+- On path A, replay latency includes worker and agent startup, so it isn't comparable with the original recordings
+- On path B, the current model is scored on imported traces from the user's own provider
+- On path B, replays ran every tool live
+- On path B, replay latency isn't comparable with the imported traces
 - The report does not choose a model
 
 ## 10. Suggest one next step
