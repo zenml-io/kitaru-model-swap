@@ -341,8 +341,8 @@ def trim_replay(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def trim_evaluation(item: dict[str, Any]) -> dict[str, Any]:
-    """Keep the verdict fields. Drop the explanation, which quotes the answer."""
-    return {
+    """Keep the verdict fields and a failed check's explanation."""
+    kept = {
         "session_id": item.get("session_id"),
         "evaluator_name": item.get("evaluator_name"),
         "evaluator_version": item.get("evaluator_version"),
@@ -353,6 +353,10 @@ def trim_evaluation(item: dict[str, Any]) -> dict[str, Any]:
         "value": item.get("value"),
         "data_type": item.get("data_type"),
     }
+    explanation = item.get("explanation")
+    if isinstance(explanation, str) and explanation.strip():
+        kept["explanation"] = explanation.strip()
+    return kept
 
 
 def load_kitaru(client: KitaruClient, spec: RunSpec) -> LoadedRuns:
@@ -377,6 +381,14 @@ def load_kitaru(client: KitaruClient, spec: RunSpec) -> LoadedRuns:
 
 
 @dataclass
+class RegressedSession:
+    """A session that passed on the current model and failed on the candidate."""
+
+    label: str
+    failures: list[str]
+
+
+@dataclass
 class ModelRow:
     """One row of the report, either the current model or a candidate."""
 
@@ -396,7 +408,7 @@ class ModelRow:
     regressed: int
     unchanged: int
     net_regressions: int | None
-    regressed_labels: list[str]
+    regressed_sessions: list[RegressedSession]
     comparison_no_evidence: int
     cost_per_passed: float | None
     cost_estimated: bool
@@ -459,6 +471,23 @@ def rule_outcome(row: dict[str, Any]) -> str:
     if isinstance(name, str) and name.endswith("_skipped"):
         return "na"
     return "no_evidence"
+
+
+def failed_rule_lines(rows: list[dict[str, Any]], checks: list[CheckRef]) -> list[str]:
+    """Name each failed rule check and include its evaluation explanation."""
+    lines: list[str] = []
+    seen: set[str] = set()
+    for check in checks:
+        for row in _check_rows(rows, check):
+            if rule_outcome(row) != "fail":
+                continue
+            explanation = row.get("explanation")
+            detail = " ".join(explanation.split()) if isinstance(explanation, str) else ""
+            line = f"{check.name}: {detail}" if detail else check.name
+            if line not in seen:
+                seen.add(line)
+                lines.append(line)
+    return lines
 
 
 def session_result(rows: list[dict[str, Any]], checks: list[CheckRef]) -> str:
@@ -744,7 +773,7 @@ def compute_report(spec: RunSpec, loaded: LoadedRuns) -> ReportModel:
         regressed=0,
         unchanged=0,
         net_regressions=None,
-        regressed_labels=[],
+        regressed_sessions=[],
         comparison_no_evidence=0,
         cost_per_passed=base_cost,
         cost_estimated=False,
@@ -767,7 +796,7 @@ def compute_report(spec: RunSpec, loaded: LoadedRuns) -> ReportModel:
         result_states = [state_of(session_id) for session_id in result_ids]
         passed, failed, missing = _count_states(result_states)
         improved = regressed = unchanged = compared_missing = 0
-        regressed_labels: list[str] = []
+        regressed_sessions: list[RegressedSession] = []
         for baseline_id, result_id, replay_id in pairings[candidate.run_id]:
             before = state_of(baseline_id)
             after = state_of(result_id)
@@ -775,12 +804,15 @@ def compute_report(spec: RunSpec, loaded: LoadedRuns) -> ReportModel:
                 improved += 1
             elif before == "pass" and after == "fail":
                 regressed += 1
-                regressed_labels.append(
-                    group_label(
-                        spec,
-                        loaded.sessions.get(baseline_id),
-                        loaded.sessions.get(result_id),
-                        baseline_id,
+                regressed_sessions.append(
+                    RegressedSession(
+                        label=group_label(
+                            spec,
+                            loaded.sessions.get(baseline_id),
+                            loaded.sessions.get(result_id),
+                            baseline_id,
+                        ),
+                        failures=failed_rule_lines(by_session.get(result_id, []), checks),
                     )
                 )
             elif before in ("pass", "fail") and after == before:
@@ -813,7 +845,7 @@ def compute_report(spec: RunSpec, loaded: LoadedRuns) -> ReportModel:
             regressed=regressed,
             unchanged=unchanged,
             net_regressions=regressed - improved,
-            regressed_labels=regressed_labels,
+            regressed_sessions=regressed_sessions,
             comparison_no_evidence=compared_missing,
             cost_per_passed=cost,
             cost_estimated=estimated,
@@ -1340,11 +1372,13 @@ def write_markdown(path: Path, spec: RunSpec, report: ReportModel) -> None:
                 "so they are not in those three counts."
             )
             lines.append("")
-        if row.regressed_labels:
+        if row.regressed_sessions:
             lines.append("Regressed sessions:")
             lines.append("")
-            for label in row.regressed_labels:
-                lines.append(f"- {label}")
+            for session in row.regressed_sessions:
+                lines.append(f"- {session.label}")
+                for failure in session.failures:
+                    lines.append(f"  - {failure}")
             lines.append("")
         else:
             lines.append("No sessions regressed.")
@@ -1531,10 +1565,16 @@ def write_html(path: Path, spec: RunSpec, report: ReportModel) -> None:
                 f"<p>{row.comparison_no_evidence} sessions had no evidence on one side, "
                 "so they are not in those three counts.</p>"
             )
-        if row.regressed_labels:
+        if row.regressed_sessions:
             parts.append("<p>Regressed sessions:</p><ul>")
-            for label in row.regressed_labels:
-                parts.append(f"<li>{_esc(label)}</li>")
+            for session in row.regressed_sessions:
+                parts.append(f"<li>{_esc(session.label)}")
+                if session.failures:
+                    parts.append("<ul>")
+                    for failure in session.failures:
+                        parts.append(f"<li>{_esc(failure)}</li>")
+                    parts.append("</ul>")
+                parts.append("</li>")
             parts.append("</ul>")
         else:
             parts.append("<p>No sessions regressed.</p>")

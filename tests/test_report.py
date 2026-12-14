@@ -69,7 +69,22 @@ class HubbleReportTest(unittest.TestCase):
             self.assertNotIn("may be too easy", text.lower())
             self.assertIn("This is smaller than the preferred 30 sessions.", text)
             self.assertNotIn("first look", text.lower())
+            self.assertIn(
+                "answer_correct: answer_keywords ['ultraviolet', 'visible'] "
+                "not all matched in final answer text",
+                text,
+            )
+            self.assertIn(
+                "citation_grounded: Citations are from search results but none contain "
+                "all answer_keywords (['ultraviolet', 'visible']).",
+                text,
+            )
 
+        session_at = markdown.index("01a23934-8da6-76d6-9d3b-0ac9e886f89a")
+        self.assertIn(
+            "answer_correct: answer_keywords ['ultraviolet', 'visible']",
+            markdown[session_at : session_at + 500],
+        )
         self.assertIn("gpt-5.4-mini (current)", markdown)
         self.assertIn("<svg", html)
         self.assertEqual(html.count("<svg"), 2)

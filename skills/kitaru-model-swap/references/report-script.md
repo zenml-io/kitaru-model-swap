@@ -62,7 +62,7 @@ Fields:
 | `value` | Short label or null |
 | `data_type` | `float` or `str` |
 
-Do not read `explanation` for the report. It quotes the agent's answer.
+`explanation` is a short reason on a failed rule row. The report prints it under each regressed session, as `rule check: explanation`. It is not part of the pass rate.
 
 ### Pass, fail, not applicable, no evidence
 
