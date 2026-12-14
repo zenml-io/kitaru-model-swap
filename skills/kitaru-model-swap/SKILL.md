@@ -153,7 +153,9 @@ python agent.py
 
 `KITARU_TASK_ID` can be any value. `KITARU_TASK_INPUTS` is that session's inputs JSON, the envelope included. Use the real command in place of `python agent.py`. Check that each agent call receives the real request text from `turns[*].inputs`, in order, and that the run finishes. Show the user the result. This is one local run. It does not start a Kitaru experiment. When a tool has outside effects, wait for the safe test setup before this run too. If the dry run fails, fix the wrapper before any paid run.
 
-6. Create one experiment per candidate. No override. Tool policy is passthrough. Copy the evaluator list and evaluator params from the checks in section 5.
+6. Before the run, label the replay traces in the user's tracing provider so they can filter them out of production views. Use a `kitaru-model-swap` tag, or a separate environment, through the tagging or environment the agent already uses. Tell the user which label you will set. Show any code change and ask before editing.
+
+Create one experiment per candidate. No override. Tool policy is passthrough. Copy the evaluator list and evaluator params from the checks in section 5.
 
 ```bash
 kitaru experiment create NAME \
@@ -294,7 +296,7 @@ On path B, the local dry run on the current model has already succeeded. Also sh
 - The code changes made: the model variable, and the importer-backed entry point
 - The agent version registered for each candidate, and the model that version sets
 - That every tool runs live, and why that is safe for each tool
-- That each replay creates a new trace in their tracing provider
+- That each replay creates a new trace in their tracing provider, labeled so they can filter it out of production views, for example a `kitaru-model-swap` tag or a separate environment
 
 One approval covers creating the experiments, starting the runs, and any read-only tool proposed for live use. A tool with outside effects stays on recorded results. Running that tool live needs a separate approval that names the safe test setup. Do not fold it into this yes. On path B every tool runs live, so that separate approval is required when any tool has outside effects, and the run waits for it.
 
