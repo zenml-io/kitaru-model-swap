@@ -48,6 +48,8 @@ The installer downloads and runs a script. Show this command and ask before runn
 curl -fsSL https://kitaru.ai/install | bash -s -- --no-skills
 ```
 
+After it finishes, list the files it added or changed, and say what each is for. `pyproject.toml` and `uv.lock` are Kitaru in the project's environment. `.cursor/mcp.json` is Kitaru's MCP server for Cursor. Claude Code gets `.mcp.json` for the same reason. Pass `--no-mcp` as well when the user does not want that MCP server. `--no-skills` already skipped Kitaru's own skills.
+
 Inside that project, later commands are `uv run kitaru`. Let the user choose a server, then they run the login themselves. It is an interactive sign-in. Never sign in for them. Say that importing copies their real traces into Kitaru, and that those traces may contain customer data. Local keeps that copy on their machine.
 
 - Local: `uv run kitaru login --local`. Free and open source. Needs Docker or Podman. The imported traces stay on this machine.
