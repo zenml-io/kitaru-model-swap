@@ -9,10 +9,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shlex
+import statistics
 import subprocess
 import sys
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -373,6 +376,696 @@ def load_kitaru(client: KitaruClient, spec: RunSpec) -> LoadedRuns:
     return loaded
 
 
+@dataclass
+class ModelRow:
+    """One row of the report, either the current model or a candidate."""
+
+    model: str
+    source: str
+    floor: bool
+    current: bool
+    passed: int
+    failed_sessions: int
+    no_evidence: int
+    completed: int
+    attempted: int
+    failed_replays: int
+    tool_misses: int
+    token_limit_stops: int
+    improved: int
+    regressed: int
+    unchanged: int
+    net_regressions: int | None
+    regressed_labels: list[str]
+    cost_per_passed: float | None
+    cost_estimated: bool
+    input_tokens: float | None
+    output_tokens: float | None
+    latency_seconds: float | None
+    tool_calls: float | None
+    list_price_per_1m: tuple[float, float] | None
+    verdict: str | None = None
+    evidence: str = ""
+
+    @property
+    def scored(self) -> int:
+        return self.passed + self.failed_sessions
+
+    @property
+    def short_name(self) -> str:
+        name = self.model.split(":", 1)[1] if ":" in self.model else self.model
+        if self.current:
+            return f"{name} (current)"
+        if self.floor:
+            return f"{name} (floor)"
+        return name
+
+
+@dataclass
+class ReportModel:
+    """Everything section 9 and section 10 ask the report to say."""
+
+    rows: list[ModelRow]
+    too_easy: bool
+    floor_text: str
+    next_step: str
+    session_count: int
+    infra_failures: int
+
+
+def _median(values: list[float]) -> float | None:
+    if not values:
+        return None
+    return float(statistics.median(values))
+
+
+def _check_rows(rows: list[dict[str, Any]], check: CheckRef) -> list[dict[str, Any]]:
+    return [
+        row
+        for row in rows
+        if row.get("evaluator_name") == check.name
+        and row.get("evaluator_version") == check.version
+    ]
+
+
+def rule_outcome(row: dict[str, Any]) -> str:
+    """Classify one rule row. A ``*_skipped`` name is not applicable."""
+    if row.get("passed") is True:
+        return "pass"
+    if row.get("passed") is False:
+        return "fail"
+    name = row.get("name") or ""
+    if isinstance(name, str) and name.endswith("_skipped"):
+        return "na"
+    return "no_evidence"
+
+
+def session_result(rows: list[dict[str, Any]], checks: list[CheckRef]) -> str:
+    """Pass only when every applicable rule passed. Not-applicable rules drop out."""
+    states: list[str] = []
+    for check in checks:
+        outcomes = [rule_outcome(row) for row in _check_rows(rows, check)]
+        if not outcomes:
+            states.append("no_evidence")
+        elif "fail" in outcomes:
+            states.append("fail")
+        elif "pass" in outcomes:
+            states.append("pass")
+        elif all(item == "na" for item in outcomes):
+            states.append("na")
+        else:
+            states.append("no_evidence")
+    if any(item == "fail" for item in states):
+        return "fail"
+    if any(item == "no_evidence" for item in states):
+        return "no_evidence"
+    applicable = [item for item in states if item != "na"]
+    if applicable and all(item == "pass" for item in applicable):
+        return "pass"
+    return "no_evidence"
+
+
+def _measurement(rows: list[dict[str, Any]], check: CheckRef, row_name: str) -> dict[str, Any] | None:
+    for row in _check_rows(rows, check):
+        if row.get("name") == row_name:
+            return row
+    return None
+
+
+def cost_value(rows: list[dict[str, Any]], check: CheckRef) -> float | None:
+    """USD from kitaru/cost. ``unavailable`` and a missing score are empty."""
+    row = _measurement(rows, check, "cost")
+    if row is None or row.get("value") == "unavailable" or row.get("score") is None:
+        return None
+    return float(row["score"])
+
+
+def latency_value(rows: list[dict[str, Any]], check: CheckRef) -> float | None:
+    row = _measurement(rows, check, "latency_seconds")
+    if row is None or row.get("score") is None:
+        return None
+    return float(row["score"])
+
+
+def estimate_cost(session: dict[str, Any] | None, price: tuple[float, float] | None) -> float | None:
+    """List price times the session's recorded input and output tokens."""
+    if session is None or price is None:
+        return None
+    tokens = session.get("tokens") or {}
+    incoming = tokens.get("input_tokens")
+    outgoing = tokens.get("output_tokens")
+    if incoming is None or outgoing is None:
+        return None
+    return float(incoming) / 1_000_000 * price[0] + float(outgoing) / 1_000_000 * price[1]
+
+
+def is_tool_miss(error: Any) -> bool:
+    return isinstance(error, str) and "No history result for tool" in error
+
+
+def is_token_limit(error: Any) -> bool:
+    if not isinstance(error, str):
+        return False
+    text = error.lower()
+    if "context length" in text or "maximum context" in text:
+        return True
+    return "token" in text and "limit" in text
+
+
+def is_infra_failure(error: Any) -> bool:
+    if not isinstance(error, str) or is_tool_miss(error) or is_token_limit(error):
+        return False
+    text = error.lower()
+    return any(token in text for token in ("429", "rate limit", "timeout", "timed out", "worker"))
+
+
+def index_evaluations(loaded: LoadedRuns) -> dict[str, list[dict[str, Any]]]:
+    """One copy of each evaluation row, keyed by session id."""
+    seen: set[tuple[Any, ...]] = set()
+    by_session: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for rows in loaded.evaluations.values():
+        for row in rows:
+            key = (
+                row.get("session_id"),
+                row.get("evaluator_name"),
+                row.get("evaluator_version"),
+                row.get("name"),
+                json.dumps(row.get("evaluator_params") or {}, sort_keys=True),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            session_id = row.get("session_id")
+            if isinstance(session_id, str):
+                by_session[session_id].append(row)
+    return by_session
+
+
+def group_label(spec: RunSpec, baseline: dict[str, Any] | None, result: dict[str, Any] | None, fallback: str) -> str:
+    """Name a regressed session from the optional grouping key."""
+    if not spec.group_by:
+        return fallback
+    for session in (baseline, result):
+        if not session:
+            continue
+        if spec.group_by == "name" and session.get("name"):
+            return str(session["name"])
+        if spec.group_by == "external_id" and session.get("external_id"):
+            return str(session["external_id"])
+        if spec.group_by.startswith("tag:"):
+            prefix = spec.group_by[4:]
+            for tag in session.get("tags") or []:
+                name = tag.get("name") if isinstance(tag, dict) else None
+                if isinstance(name, str) and name.startswith(prefix):
+                    return name
+    return fallback
+
+
+def _numbers(session_ids: list[str], by_session: dict[str, list[dict[str, Any]]], sessions: dict[str, dict[str, Any]], spec: RunSpec) -> dict[str, Any]:
+    """Medians and the cost signal for one model's completed sessions."""
+    cost_check = spec.builtin_checks["cost"]
+    latency_check = spec.builtin_checks["latency"]
+    costs: list[float] = []
+    missing_cost = 0
+    latencies: list[float] = []
+    input_tokens: list[float] = []
+    output_tokens: list[float] = []
+    tool_calls: list[float] = []
+    for session_id in session_ids:
+        rows = by_session.get(session_id, [])
+        cost = cost_value(rows, cost_check)
+        if cost is None:
+            missing_cost += 1
+        else:
+            costs.append(cost)
+        latency = latency_value(rows, latency_check)
+        if latency is not None:
+            latencies.append(latency)
+        session = sessions.get(session_id)
+        if not session:
+            continue
+        tokens = session.get("tokens") or {}
+        if tokens.get("input_tokens") is not None:
+            input_tokens.append(float(tokens["input_tokens"]))
+        if tokens.get("output_tokens") is not None:
+            output_tokens.append(float(tokens["output_tokens"]))
+        if session.get("tool_call_count") is not None:
+            tool_calls.append(float(session["tool_call_count"]))
+    return {
+        "costs": costs,
+        "missing_cost": missing_cost,
+        "latencies": latencies,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "tool_calls": tool_calls,
+    }
+
+
+def _passed_cost(
+    passed_ids: list[str],
+    completed_ids: list[str],
+    by_session: dict[str, list[dict[str, Any]]],
+    sessions: dict[str, dict[str, Any]],
+    spec: RunSpec,
+    price: tuple[float, float] | None,
+) -> tuple[float | None, bool]:
+    """Cost per passed task, and whether it is a list-price estimate."""
+    if not passed_ids:
+        return None, False
+    numbers = _numbers(completed_ids, by_session, sessions, spec)
+    most_empty = numbers["missing_cost"] > len(completed_ids) / 2
+    if not most_empty:
+        known = [
+            cost
+            for session_id in passed_ids
+            if (cost := cost_value(by_session.get(session_id, []), spec.builtin_checks["cost"]))
+            is not None
+        ]
+        if known:
+            return sum(known) / len(known), False
+    estimates = [
+        estimate
+        for session_id in passed_ids
+        if (estimate := estimate_cost(sessions.get(session_id), price)) is not None
+    ]
+    if price is not None and estimates:
+        return sum(estimates) / len(estimates), True
+    return None, False
+
+
+def _replay_counts(replays: list[dict[str, Any]]) -> dict[str, int]:
+    completed = 0
+    failed = 0
+    tool_misses = 0
+    token_limits = 0
+    infra = 0
+    for replay in replays:
+        error = replay.get("error")
+        if is_tool_miss(error):
+            tool_misses += 1
+            continue
+        if is_token_limit(error):
+            token_limits += 1
+            continue
+        if replay.get("result_session_id"):
+            completed += 1
+            continue
+        failed += 1
+        if is_infra_failure(error):
+            infra += 1
+    return {
+        "completed": completed,
+        "attempted": len(replays),
+        "failed": failed,
+        "tool_misses": tool_misses,
+        "token_limits": token_limits,
+        "infra": infra,
+    }
+
+
+def _count_states(states: list[str]) -> tuple[int, int, int]:
+    return (
+        sum(item == "pass" for item in states),
+        sum(item == "fail" for item in states),
+        sum(item == "no_evidence" for item in states),
+    )
+
+
+def compute_report(spec: RunSpec, loaded: LoadedRuns) -> ReportModel:
+    """Turn loaded rows into the section 9 metrics and section 10 next step."""
+    by_session = index_evaluations(loaded)
+    checks = spec.rule_checks
+    baseline_ids: list[str] = []
+    seen_baselines: set[str] = set()
+    pairings: dict[str, list[tuple[str, str, str]]] = {}
+    for candidate in spec.candidates:
+        pairs: list[tuple[str, str, str]] = []
+        for replay in loaded.replays.get(candidate.run_id, []):
+            baseline_id = replay.get("baseline_session_id")
+            result_id = replay.get("result_session_id")
+            if not isinstance(baseline_id, str):
+                continue
+            if baseline_id not in seen_baselines:
+                seen_baselines.add(baseline_id)
+                baseline_ids.append(baseline_id)
+            if isinstance(result_id, str):
+                pairs.append((baseline_id, result_id, replay.get("id") or result_id))
+        pairings[candidate.run_id] = pairs
+
+    def state_of(session_id: str) -> str:
+        return session_result(by_session.get(session_id, []), checks)
+
+    baseline_states = [state_of(session_id) for session_id in baseline_ids]
+    base_pass, base_fail, base_missing = _count_states(baseline_states)
+    base_numbers = _numbers(baseline_ids, by_session, loaded.sessions, spec)
+    base_cost, _base_estimated = _passed_cost(
+        [session_id for session_id, state in zip(baseline_ids, baseline_states) if state == "pass"],
+        baseline_ids,
+        by_session,
+        loaded.sessions,
+        spec,
+        None,
+    )
+    current = ModelRow(
+        model=spec.current_model,
+        source="",
+        floor=False,
+        current=True,
+        passed=base_pass,
+        failed_sessions=base_fail,
+        no_evidence=base_missing,
+        completed=len(baseline_ids),
+        attempted=len(baseline_ids),
+        failed_replays=0,
+        tool_misses=0,
+        token_limit_stops=0,
+        improved=0,
+        regressed=0,
+        unchanged=0,
+        net_regressions=None,
+        regressed_labels=[],
+        cost_per_passed=base_cost,
+        cost_estimated=False,
+        input_tokens=_median(base_numbers["input_tokens"]),
+        output_tokens=_median(base_numbers["output_tokens"]),
+        latency_seconds=_median(base_numbers["latencies"]),
+        tool_calls=_median(base_numbers["tool_calls"]),
+        list_price_per_1m=None,
+    )
+
+    rows: list[ModelRow] = [current]
+    suggestions: list[ModelRow] = []
+    floor_row: ModelRow | None = None
+    infra = 0
+    for candidate in spec.candidates:
+        replays = loaded.replays.get(candidate.run_id, [])
+        counts = _replay_counts(replays)
+        infra += counts["infra"]
+        result_ids = [result_id for _baseline, result_id, _label in pairings[candidate.run_id]]
+        result_states = [state_of(session_id) for session_id in result_ids]
+        passed, failed, missing = _count_states(result_states)
+        improved = regressed = unchanged = 0
+        regressed_labels: list[str] = []
+        for baseline_id, result_id, replay_id in pairings[candidate.run_id]:
+            before = state_of(baseline_id)
+            after = state_of(result_id)
+            if before == "fail" and after == "pass":
+                improved += 1
+            elif before == "pass" and after == "fail":
+                regressed += 1
+                regressed_labels.append(
+                    group_label(
+                        spec,
+                        loaded.sessions.get(baseline_id),
+                        loaded.sessions.get(result_id),
+                        baseline_id,
+                    )
+                )
+            elif before in ("pass", "fail") and after == before:
+                unchanged += 1
+        cost, estimated = _passed_cost(
+            [session_id for session_id, state in zip(result_ids, result_states) if state == "pass"],
+            result_ids,
+            by_session,
+            loaded.sessions,
+            spec,
+            candidate.list_price_per_1m,
+        )
+        numbers = _numbers(result_ids, by_session, loaded.sessions, spec)
+        row = ModelRow(
+            model=candidate.model,
+            source=candidate.source,
+            floor=candidate.floor,
+            current=False,
+            passed=passed,
+            failed_sessions=failed,
+            no_evidence=missing,
+            completed=counts["completed"],
+            attempted=counts["attempted"],
+            failed_replays=counts["failed"],
+            tool_misses=counts["tool_misses"],
+            token_limit_stops=counts["token_limits"],
+            improved=improved,
+            regressed=regressed,
+            unchanged=unchanged,
+            net_regressions=regressed - improved,
+            regressed_labels=regressed_labels,
+            cost_per_passed=cost,
+            cost_estimated=estimated,
+            input_tokens=_median(numbers["input_tokens"]),
+            output_tokens=_median(numbers["output_tokens"]),
+            latency_seconds=_median(numbers["latencies"]),
+            tool_calls=_median(numbers["tool_calls"]),
+            list_price_per_1m=candidate.list_price_per_1m,
+        )
+        if candidate.floor:
+            floor_row = row
+        else:
+            suggestions.append(row)
+
+    ordered = [current, *suggestions]
+    if floor_row is not None:
+        ordered.append(floor_row)
+    too_easy = _sessions_too_easy(ordered, spec)
+    _assign_verdicts(suggestions, current, spec, too_easy, ordered)
+    floor_text = _floor_text(floor_row, current, ordered, spec, too_easy)
+    next_step = _next_step(spec, suggestions, current, too_easy, floor_row, floor_text, infra)
+    return ReportModel(
+        rows=ordered,
+        too_easy=too_easy,
+        floor_text=floor_text,
+        next_step=next_step,
+        session_count=len(baseline_ids),
+        infra_failures=infra,
+    )
+
+
+def _sessions_too_easy(rows: list[ModelRow], spec: RunSpec) -> bool:
+    floor_rows = [row for row in rows if row.floor]
+    others = [row for row in rows if not row.floor and not row.current]
+    if not others:
+        others = [row for row in rows if not row.floor]
+    if not floor_rows or not others:
+        return False
+    floor = floor_rows[0]
+    best = max(row.passed for row in others)
+    within_two = abs(floor.passed - best) <= 2
+    rate = spec.thresholds["too_easy_pass_rate"]
+    all_high = all(row.scored > 0 and row.passed / row.scored >= rate for row in rows)
+    return within_two and all_high
+
+
+def _cost_ratio(row: ModelRow, current: ModelRow) -> float | None:
+    if row.cost_per_passed is None or current.cost_per_passed in (None, 0):
+        return None
+    return row.cost_per_passed / current.cost_per_passed
+
+
+def _clearly_worse_reasons(row: ModelRow, current: ModelRow, spec: RunSpec) -> list[str]:
+    """Cost and speed only. Quality uses net regressions."""
+    ratio = spec.thresholds["clearly_worse_ratio"]
+    reasons: list[str] = []
+    if "cost" in spec.priorities:
+        multiple = _cost_ratio(row, current)
+        if multiple is not None and multiple > ratio:
+            reasons.append("cost")
+    if "speed" in spec.priorities and current.latency_seconds is not None:
+        # The recorded baseline is not a comparable latency. Speed cannot be
+        # clearly worse until the current model is replayed the same way.
+        return reasons
+    return reasons
+
+
+def _assign_verdicts(
+    suggestions: list[ModelRow],
+    current: ModelRow,
+    spec: RunSpec,
+    too_easy: bool,
+    rows: list[ModelRow],
+) -> None:
+    noise = int(spec.thresholds["noise_sessions"])
+    for row in suggestions:
+        net = row.net_regressions or 0
+        worse = _clearly_worse_reasons(row, current, spec)
+        misses = row.tool_misses
+        other_failures = row.failed_replays + row.token_limit_stops
+        misses_dominate = misses > 0 and misses > other_failures
+        conflict = row.improved > 0 and row.regressed > 0 and abs(net) <= noise
+        if current.attempted < 15:
+            row.verdict = "unclear"
+            row.evidence = (
+                f"Net regressions { _signed(net) } on {current.attempted} sessions, "
+                "which is only a first look."
+            )
+        elif net >= noise + 1 or worse:
+            row.verdict = "doesn't hold up"
+            if worse:
+                multiple = _cost_ratio(row, current)
+                multiple_text = f"{_format_ratio(multiple)} " if "cost" in worse and multiple else ""
+                row.evidence = (
+                    f"Net regressions {_signed(net)}. Cost per passed task is "
+                    f"{multiple_text}the current model, above the "
+                    f"{_format_threshold(spec.thresholds['clearly_worse_ratio'])} threshold."
+                    if "cost" in worse
+                    else f"Net regressions {_signed(net)}, and it is clearly worse on {', '.join(worse)}."
+                )
+            else:
+                row.evidence = (
+                    f"Net regressions {_signed(net)} on the user's rules, "
+                    f"past the noise margin of {noise} sessions."
+                )
+        elif net in (1, 2) or misses_dominate or too_easy or conflict:
+            row.verdict = "unclear"
+            if net in (1, 2):
+                row.evidence = (
+                    f"Net regressions {_signed(net)}. A difference of 1 or 2 sessions "
+                    "can come from normal variation in model output, so it's reported "
+                    "as unclear rather than as a regression."
+                )
+            elif too_easy:
+                row.evidence = "The floor model also scored this high, so the sessions may be too easy."
+            elif misses_dominate:
+                row.evidence = "Tool misses are most of the failures, so the comparison is unclear."
+            else:
+                row.evidence = "Sessions improved and regressed, and the net is inside the noise margin."
+        else:
+            row.verdict = "holds up"
+            row.evidence = (
+                f"Net regressions {_signed(net)}, and it is not clearly worse on "
+                f"{' or '.join(spec.priorities)}."
+            )
+
+
+def _signed(value: int) -> str:
+    if value < 0:
+        return f"-{abs(value)}"
+    if value > 0:
+        return f"+{value}"
+    return "0"
+
+
+def _format_threshold(value: float) -> str:
+    text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return f"{text}×"
+
+
+def _format_ratio(value: float | None) -> str:
+    if value is None:
+        return ""
+    if value >= 10:
+        return f"{value:.0f}×"
+    if value >= 2:
+        return f"{value:.1f}×"
+    return f"{value:.2f}×"
+
+
+def format_money(amount: float) -> str:
+    """Three significant figures, which matches the Hubble hand report."""
+    if amount == 0:
+        return "$0"
+    decimals = max(0, 2 - math.floor(math.log10(abs(amount))))
+    return f"${amount:.{decimals}f}"
+
+
+def _floor_text(
+    floor: ModelRow | None,
+    current: ModelRow,
+    rows: list[ModelRow],
+    spec: RunSpec,
+    too_easy: bool,
+) -> str:
+    if floor is None:
+        return "No floor model was in this run."
+    if too_easy:
+        return (
+            "The sessions may be too easy. The floor's pass count is within 2 sessions "
+            "of the best other model, and every model passed at least "
+            f"{_format_threshold(spec.thresholds['too_easy_pass_rate']).rstrip('×')} "
+            "of its scored sessions."
+        )
+    noise = int(spec.thresholds["noise_sessions"])
+    net = floor.net_regressions or 0
+    multiple = None
+    if (
+        floor.cost_per_passed not in (None, 0)
+        and current.cost_per_passed is not None
+    ):
+        multiple = current.cost_per_passed / floor.cost_per_passed
+    clearly_cheaper = (
+        multiple is not None and multiple >= spec.thresholds["clearly_worse_ratio"]
+    )
+    if net <= noise and clearly_cheaper and multiple is not None:
+        about = max(1, round(multiple))
+        return (
+            "The cheap floor model was within normal variation of your current model "
+            f"on these sessions, at about {about}× lower cost per passed task. "
+            "It may be worth a larger test. The sessions are not too easy."
+        )
+    cost_text = _cost_phrase(floor)
+    return (
+        f"The floor passed {floor.passed}/{floor.scored} scored sessions at {cost_text}. "
+        "No conclusion follows from that. The sessions are not too easy."
+    )
+
+
+def _cost_phrase(row: ModelRow) -> str:
+    if row.cost_per_passed is None:
+        return "unknown (not priced in Kitaru)"
+    text = format_money(row.cost_per_passed)
+    if row.cost_estimated:
+        return f"{text} (estimate from list price)"
+    return text
+
+
+def _next_step(
+    spec: RunSpec,
+    suggestions: list[ModelRow],
+    current: ModelRow,
+    too_easy: bool,
+    floor: ModelRow | None,
+    floor_text: str,
+    infra: int,
+) -> str:
+    if too_easy:
+        return (
+            "Add harder sessions and run again, only when the floor-model rule "
+            "says the sessions are too easy."
+        )
+    if floor is not None and "within normal variation" in floor_text:
+        return (
+            "Test the floor model on more sessions, when it came out close to "
+            "the current model at much lower cost."
+        )
+    unclear = [row for row in suggestions if row.verdict == "unclear"]
+    if len(unclear) >= 2:
+        return (
+            "Replay the current model on the same sessions to measure how much "
+            "results vary by chance, when several candidates came out unclear. "
+            "This is one extra paid run and needs its own approval."
+        )
+    if "speed" in spec.priorities:
+        return (
+            "Replay the current model the same way as the candidates, when speed "
+            "is a priority and its latency is only the original recording. "
+            "This is a paid run and needs its own approval."
+        )
+    if infra:
+        return (
+            "Re-run only the infrastructure failures, after they approve that second run."
+        )
+    if any(
+        row.tool_misses > 0 and row.tool_misses > row.failed_replays + row.token_limit_stops
+        for row in suggestions
+    ):
+        return (
+            "Try passthrough on a safe test setup, when tool misses dominate, "
+            "and ask for that separate approval."
+        )
+    return (
+        "Stop after the report, when the comparison is complete enough for them to decide."
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Define every input the script accepts."""
     parser = argparse.ArgumentParser(
@@ -425,20 +1118,33 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _print_summary(report: ReportModel) -> None:
+    """Print the verdict table. The markdown writer lands in the next step."""
+    print("model\tpass rate\tnet regressions\tcost per passed task\tverdict")
+    for row in report.rows:
+        net = "n/a" if row.net_regressions is None else _signed(row.net_regressions)
+        verdict = "n/a" if row.current else ("floor" if row.floor else row.verdict)
+        cost = _cost_phrase(row)
+        multiple = ""
+        if not row.current and not row.floor and row.cost_per_passed is not None:
+            ratio = _cost_ratio(row, report.rows[0])
+            if ratio is not None:
+                multiple = f", {_format_ratio(ratio)}"
+        print(f"{row.short_name}\t{row.passed}/{row.scored}\t{net}\t{cost}{multiple}\t{verdict}")
+    print(report.floor_text)
+    print(report.next_step)
+
+
 def main(argv: list[str] | None = None) -> None:
-    """Load the run file and the Kitaru rows. The report writers come next."""
+    """Load the runs, compute the report, and print the verdict table."""
     args = build_parser().parse_args(argv)
     try:
         spec = load_run_file(Path(args.run_file))
         loaded = load_kitaru(KitaruClient(args.kitaru_cmd), spec)
+        report = compute_report(spec, loaded)
     except ReportError as exc:
         fail(str(exc))
-    replay_count = sum(len(items) for items in loaded.replays.values())
-    evaluation_count = sum(len(items) for items in loaded.evaluations.values())
-    print(
-        f"loaded {len(spec.candidates)} runs, {replay_count} replays, "
-        f"{evaluation_count} evaluations, {len(loaded.sessions)} sessions"
-    )
+    _print_summary(report)
 
 
 if __name__ == "__main__":
