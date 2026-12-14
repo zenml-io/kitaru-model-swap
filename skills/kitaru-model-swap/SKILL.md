@@ -269,7 +269,7 @@ One table. The current model is the first row. The floor is the last row, labele
 - **Input tokens per task:** the median input tokens over completed replays, from the session's recorded token counts.
 - **Output tokens per task:** the median output tokens over completed replays, from the session's recorded token counts.
 - **List price:** a price the user or the suggestion already supplied. Write `unknown` otherwise. Do not open a pricing page unless the user asks.
-- **Latency:** the median from `kitaru/latency` on completed replays. Say that it is the median.
+- **Latency:** the median from `kitaru/latency` on completed replays. Say that it is the median. In the current model's row, write its latency as `X s (original recording, not comparable)`. Compare latency only between candidates, since they all ran the same way. If speed is one of the user's two priorities, do not judge it against the recorded baseline. Say a fair comparison needs the current model replayed the same way, and offer that as the next step. It is a paid run, so it needs its own approval.
 - **Tool calls:** the median tool-call count on completed replays.
 - **Token-limit stops:** replays whose error says the model hit a context or output limit.
 
@@ -297,6 +297,7 @@ State the limits that apply to this run:
 - Cost is an estimate, and a missing list price is unknown
 - Cost is unknown for any model Kitaru has no price for. Token counts are shown instead
 - The current model is scored on its original recorded sessions, while candidates run as fresh replays from the same inputs. Some difference can come from that, not from the model
+- Replay latency includes worker and agent startup, so it isn't comparable with the original recordings
 - The report does not choose a model
 
 ## 10. Suggest one next step
@@ -308,6 +309,7 @@ Pick one:
 - Add harder sessions and run again, only when the floor-model rule says the sessions are too easy
 - Test the floor model on more sessions, when it came out close to the current model at much lower cost
 - Replay the current model on the same sessions to measure how much results vary by chance, when several candidates came out unclear. This is one extra paid run and needs its own approval.
+- Replay the current model the same way as the candidates, when speed is a priority and its latency is only the original recording. This is a paid run and needs its own approval.
 - Re-run only the infrastructure failures, after they approve that second run
 - Try passthrough on a safe test setup, when tool misses dominate, and ask for that separate approval
 - Stop after the report, when the comparison is complete enough for them to decide
