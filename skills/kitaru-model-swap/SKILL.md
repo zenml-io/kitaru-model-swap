@@ -55,7 +55,7 @@ Inside that project, later commands are `uv run kitaru`. Let the user choose a s
 
 Wait until they say they have signed in, then run `kitaru status` again.
 
-Import a recent sample of their traces. Aim for 30–50 traces that cover the agent's normal work and some hard cases. Start a worker (`kitaru worker start`). Register the agent when it does not exist yet (`kitaru agent register AGENT`, with no command). Then import. Replace the importer name for LangSmith, Braintrust, Logfire, or Phoenix.
+Import a recent sample of their traces. Aim for 30–50 traces that cover the agent's normal work and some hard cases. Start a worker (`kitaru worker start`) in this folder. Register the agent when it does not exist yet (`kitaru agent register AGENT`, with no command). Then import. Replace the importer name for LangSmith, Braintrust, Logfire, or Phoenix. When the import finishes, stop the worker process this skill started. There is no `kitaru worker stop`. Never stop a worker this skill did not start.
 
 ```bash
 kitaru session import \
@@ -174,7 +174,7 @@ kitaru experiment create NAME \
 
 Repeat `--evaluator` for each check. Repeat `--evaluator-params` for each configured check. Do not pass `--override`. Do not use the history policy from section 7.
 
-Start each run with that candidate's agent version and the shared cohort version. The worker step in section 7 applies: concurrency 2.
+Start each run with that candidate's agent version and the shared cohort version. The worker step in section 7 applies: concurrency 2. Before starting those runs, run `kitaru worker list`. If any worker is running that this skill did not start in this folder, tell the user and ask them to stop it, or to confirm it runs from this folder. Never stop a worker this skill did not start. A worker takes any job the workspace hands out, so a leftover worker can run replays from the wrong folder. After the runs settle, stop the replay worker process this skill started.
 
 ```bash
 kitaru experiment run start EXPERIMENT \
