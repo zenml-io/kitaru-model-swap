@@ -108,34 +108,9 @@ kitaru session get SESSION_ID --output json
 
 Imported sessions should be assumed to use the envelope in `references/importer-path.md`: `{"schema_version": 1, "turns": [{"source_trace_id", "inputs", "outputs"}, ...]}`. Unwrap `turns[*].inputs` in order. Count how many imported sessions have more than one turn, and tell the user. One `adapter.run` records one session, as `references/importer-path.md` describes. A single-turn session is one agent call inside that one call. A multi-turn session keeps the conversation going: each turn receives the earlier messages and replies, and the whole conversation is one `adapter.run`, so one replay records one session.
 
-The worker does not put the baseline input on argv or stdin. The entrypoint calls `kitaru.task.get_task_inputs()`. When the inputs JSON is above 32768 bytes, the worker omits `KITARU_TASK_INPUTS` and `get_task_inputs()` fetches the task spec from the server, so large inputs still work. Show the install and the code, and ask before editing.
+The worker does not put the baseline input on argv or stdin. The entrypoint calls `kitaru.task.get_task_inputs()`. When the inputs JSON is above 32768 bytes, the worker omits `KITARU_TASK_INPUTS` and `get_task_inputs()` fetches the task spec from the server, so large inputs still work.
 
-```python
-from kitaru.task import get_task_inputs
-from kitaru_langfuse_importer.adapter import LangfuseAdapter
-
-adapter = LangfuseAdapter()
-
-def each_turn(inputs):
-    turns = inputs.get("turns") if isinstance(inputs, dict) else None
-    if isinstance(turns, list):
-        return [turn.get("inputs") for turn in turns]
-    return [inputs]
-
-def run_conversation(inputs):
-    history = []
-    result = None
-    for turn_inputs in each_turn(inputs):
-        result = run_agent(turn_inputs, history)
-        history.append((turn_inputs, result))
-    return result
-
-adapter.run(run_conversation, get_task_inputs())
-```
-
-`run_agent` is the agent-specific call. It must use `history` so a later turn sees the earlier messages and replies. A single-turn session has one call and an empty history.
-
-Use the adapter class for their provider. `run_async` is the async form.
+Adapt `references/importer-entrypoint.py`. Don't write the entrypoint from scratch. Change the parts marked AGENT-SPECIFIC: the provider adapter, building the agent, and turning one turn plus the earlier messages and replies into one call. Show the change and ask before editing. `run_async` is the async form.
 
 3. Before registering a version, list the models the provider key can reach, as in section 3. Do that again before the dry run. A 401 or 403 means the key is invalid or expired. Say "your PROVIDER API key is invalid or expired", with the provider's name, and ask the user to update it in `.env` themselves. Do not ask them to paste the key into chat. Do not register or dry-run until that list succeeds.
 
