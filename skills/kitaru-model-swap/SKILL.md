@@ -124,7 +124,7 @@ Show the user all of the following, then wait. Do not create an experiment or st
 - The number of sessions, and whether this is a first look
 - What each check looks at
 - How tools behave: recorded results from the session being replayed; a call with different arguments fails; nothing is sent to a live system
-- The total work, with cost as an estimate: one replay per session per candidate, plus one scoring of the current model, plus judge calls when a judge is used. Give a dollar figure only from prices the user or the suggestion already supplied. Otherwise give the call counts and say the dollar figure is unknown
+- The total work, with cost as an estimate: one replay per session per candidate, plus one scoring of the current model, plus judge calls when a judge is used. Give a dollar figure only from prices the user or the suggestion already supplied. Otherwise give the call counts and say the dollar figure is unknown. Say that Kitaru may not have prices for new models. If so, the report shows token counts instead of cost
 - The limits in the report section below
 
 One approval covers creating the experiments and starting the runs. If the user wants a live tool, stop. That needs a separate approval that names the safe test setup. Do not fold it into this yes.
@@ -228,14 +228,16 @@ The floor is not a suggestion. It has its own section.
 
 One table. The current model is the first row. The floor is the last row, labeled as the floor.
 
-| Model | Pass rate | Completed / attempted | Failed | Tool misses | Cost per passed task | List price | Latency | Tool calls | Token-limit stops |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Model | Pass rate | Completed / attempted | Failed | Tool misses | Cost per passed task | Input tokens per task | Output tokens per task | List price | Latency | Tool calls | Token-limit stops |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 - **Pass rate:** user-rule checks only, as `passed/scored`, with the no-evidence count beside it. Cost, latency, and tool misses are not the pass rate.
 - **Completed / attempted:** replays that produced a result session, over replays started.
 - **Failed:** replays that failed for a reason other than a tool miss or a token-limit stop.
 - **Tool misses:** history misses.
-- **Cost per passed task:** the sum of `kitaru/cost` on tasks that passed the user rules, divided by how many passed. Write `n/a` when none passed.
+- **Cost per passed task:** the sum of `kitaru/cost` on tasks that passed the user rules, divided by how many passed. Write `n/a` when none passed. If `kitaru/cost` is empty for most of a model's sessions, write unknown (not priced in Kitaru) and fill the token columns instead.
+- **Input tokens per task:** the median input tokens over completed replays, from the session's recorded token counts.
+- **Output tokens per task:** the median output tokens over completed replays, from the session's recorded token counts.
 - **List price:** a price the user or the suggestion already supplied. Write `unknown` otherwise. Do not open a pricing page unless the user asks.
 - **Latency:** the median from `kitaru/latency` on completed replays. Say that it is the median.
 - **Tool calls:** the median tool-call count on completed replays.
@@ -259,6 +261,7 @@ State the limits that apply to this run:
 - A failed run status means at least one replay failed
 - The aggregate pairs only the latest 50 replays; this report uses every replay
 - Cost is an estimate, and a missing list price is unknown
+- Cost is unknown for any model Kitaru has no price for. Token counts are shown instead
 - The report does not choose a model
 
 ## 10. Suggest one next step
