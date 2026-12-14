@@ -231,7 +231,7 @@ One table. The current model is the first row. The floor is the last row, labele
 | Model | Pass rate | Completed / attempted | Failed | Tool misses | Cost per passed task | Input tokens per task | Output tokens per task | List price | Latency | Tool calls | Token-limit stops |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-- **Pass rate:** user-rule checks only, as `passed/scored`, with the no-evidence count beside it. Cost, latency, and tool misses are not the pass rate.
+- **Pass rate:** a session fails if any user-rule check failed. It passes only if every user-rule check gave a result and passed. Otherwise (no failures, but at least one check had no evidence) it goes in the no-evidence count, not as a pass. Scored = passed + failed. Show `passed/scored` with the no-evidence count beside it. Cost, latency and tool misses are not part of the pass rate.
 - **Completed / attempted:** replays that produced a result session, over replays started.
 - **Failed:** replays that failed for a reason other than a tool miss or a token-limit stop.
 - **Tool misses:** history misses.
@@ -245,7 +245,7 @@ One table. The current model is the first row. The floor is the last row, labele
 
 ### What changed
 
-For each candidate, count sessions that improved, regressed, or stayed unchanged against the current model on the user rules. A session with no evidence on either side goes in the no-evidence count, not in those three. List each regressed session by ticket or conversation id when you have one, otherwise by session id.
+For each candidate, compare sessions on the user's rules using the same meaning as pass rate. A session improved if it fails on the current model and passes on the candidate, and regressed if the reverse. It stayed unchanged when both sides pass or both sides fail. A session with no evidence on either side goes in the no-evidence count, not in those three. List each regressed session by ticket or conversation id when you have one, otherwise by session id.
 
 ### Floor model
 
