@@ -65,6 +65,8 @@ kitaru session import \
 
 Page `kitaru session list --agent AGENT --origin imported`. A multi-turn conversation should be one session. When each turn landed as its own session, import again with `--join-on` set to the JSON Pointer for the conversation id. The pointer starts with `/`. Phoenix imports one session per trace, and its importer has no `--join-on`.
 
+Then check which model each imported session actually used. The model is on each `llm_call` node from `kitaru session nodes SESSION`. Payloads are unnecessary. `model` and `model_provider` are already set. Keep a session only when those match the current model. Drop the rest, including a session with no model. Tell the user how many were dropped. The cohort in section 4 is the sessions you kept.
+
 Then continue with path B, the section after "Understand the agent". The shortlist, the cohort, and the checks in sections 3, 4, and 5 still apply.
 
 ### Case 3. No traces anywhere
@@ -206,7 +208,7 @@ Use that provider's models list the same way for any other provider. Drop or fla
 
 ## 4. Check sessions and pin a cohort
 
-1. Page `kitaru session list --agent AGENT`.
+1. Page `kitaru session list --agent AGENT`. On path B, use the imported sessions kept after the current-model check in getting started.
 2. Prefer 30 or more completed sessions. Under 15, tell the user this can only be a first look. Repeat that in the confirmation and in the report.
 3. Read enough sessions to find hard cases: tool errors, empty or failed answers, long tool sequences, and any session the user names. Include those, and say why each one is a hard case.
 4. Look through session metadata for a shared conversation, thread, or ticket id. When several sessions are one conversation, keep them together. Remember that id for the report.
