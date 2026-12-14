@@ -24,13 +24,15 @@ This skill stands alone. Do not require another Kitaru skill, and do not send th
 
 ## 1. Check setup
 
-1. Run `kitaru status`.
-2. If the user named an agent, page `kitaru session list --agent AGENT` until you know whether it has recorded sessions. If they did not name one, run `kitaru agent list` and ask which agent.
+1. Before deciding `kitaru` is not installed, look for the project's own environment: a `.venv/` or `venv/` folder, `uv run`, or `poetry run`. If you find one, use it for every `kitaru` command in this run, and tell the user which environment you're using.
+2. Run `kitaru status`.
+3. If `kitaru status` reaches the server but says the credential was rejected or expired, tell the user to run `kitaru login` themselves, in their own terminal, because it opens an interactive browser sign-in. Then wait. Never try to sign in for them. When they say they have signed in, run `kitaru status` again.
+4. If the user named an agent, page `kitaru session list --agent AGENT` until you know whether it has recorded sessions. If they did not name one, run `kitaru agent list` and ask which agent.
 
 Stop and send the user to https://docs.zenml.io/kitaru/getting-started/quickstart when any of these are true:
 
-- `kitaru` is not installed
-- status shows the CLI is not connected
+- `kitaru` is not installed, after the environment check above
+- status shows the CLI is not connected, for a reason other than a rejected or expired credential
 - the agent has no recorded sessions
 
 Setting up recording is out of scope. Do not register an agent or import traces.
@@ -56,7 +58,7 @@ Stop in these cases:
 5. Drop a suggestion that is the current model. Tell the user you left it out because it is the model already in use.
 6. Translate every remaining id to the provider's own model id.
 7. Show the shortlist, with sources, and let the user edit it. Continue with their edited list. Four candidates is still the maximum.
-8. For each provider on the shortlist, check that the worker has a key. If a key is missing, ask the user to add it and restart the worker, then stop before any paid run.
+8. For each provider on the shortlist, check that the worker has a key. If a key is missing, ask the user to add it and restart the worker, then stop before any paid run. In the same environment the worker uses, check that the agent's framework has the package it needs for each candidate's provider. For example, a LangChain agent needs `langchain-google-genai` to swap to a Gemini model, and `langchain-anthropic` for a Claude model. If one is missing, tell the user which package to install, and drop that candidate or wait. A missing package makes every replay of that model fail.
 
 ## 4. Check sessions and pin a cohort
 
