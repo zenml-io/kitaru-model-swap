@@ -90,14 +90,33 @@ Use this when section 2 sent you here. Sections 3, 4, and 5 still apply. The exp
 
 1. Find where the model is set. Look for an environment variable or config value, for example `OPENAI_MODEL`. When the model is hardcoded, propose the smallest change that reads it from an environment variable and keeps today's value as the default. Show the change and ask before editing.
 
-2. Make the agent runnable by a Kitaru worker. Install that provider's importer adapter in the agent's environment, for example `uv add "kitaru-langfuse-importer[adapter]"`. The package and class for each provider are in `references/importer-path.md`. Wrap the entry point the way the importer-backed adapter docs show, and keep the user's existing tracing. The worker does not put the baseline input on argv or stdin. The entrypoint calls `kitaru.task.get_task_inputs()` and passes that value into `adapter.run`. When the import grouped several turns, that value is the grouped object in the reference. Show the install and the code, and ask before editing.
+2. Make the agent runnable by a Kitaru worker. Install that provider's importer adapter in the agent's environment, for example `uv add "kitaru-langfuse-importer[adapter]"`. The package and class for each provider are in `references/importer-path.md`. Keep the user's existing tracing.
+
+Before writing the entrypoint wrapper, fetch one imported session and show the user its inputs:
+
+```bash
+kitaru session get SESSION_ID --output json
+```
+
+Imported sessions should be assumed to use the envelope in `references/importer-path.md`: `{"schema_version": 1, "turns": [{"source_trace_id", "inputs", "outputs"}, ...]}`. Unwrap `turns[*].inputs` in order. One turn is one agent call. A multi-turn session is several calls, in that order.
+
+The worker does not put the baseline input on argv or stdin. The entrypoint calls `kitaru.task.get_task_inputs()`. When the inputs JSON is above 32768 bytes, the worker omits `KITARU_TASK_INPUTS` and `get_task_inputs()` fetches the task spec from the server, so large inputs still work. Show the install and the code, and ask before editing.
 
 ```python
 from kitaru.task import get_task_inputs
 from kitaru_langfuse_importer.adapter import LangfuseAdapter
 
 adapter = LangfuseAdapter()
-result = adapter.run(run_agent, get_task_inputs())
+
+def each_turn(inputs):
+    turns = inputs.get("turns") if isinstance(inputs, dict) else None
+    if isinstance(turns, list):
+        return [turn.get("inputs") for turn in turns]
+    return [inputs]
+
+result = None
+for turn_inputs in each_turn(get_task_inputs()):
+    result = adapter.run(run_agent, turn_inputs)
 ```
 
 Use the adapter class for their provider. `run_async` is the async form.

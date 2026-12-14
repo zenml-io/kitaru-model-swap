@@ -101,7 +101,19 @@ kitaru session import \
 
 Escape `/` as `~1` and `~` as `~0` inside a pointer.
 
-Grouped Logfire and Braintrust sessions store inputs as `{"schema_version": 1, "turns": [{"source_trace_id", "inputs", "outputs"}, ...]}`. The session output is the last turn.
+Imported sessions should be assumed to use this envelope for every provider:
+
+```json
+{"schema_version": 1, "turns": [{"source_trace_id": "...", "inputs": {}, "outputs": {}}]}
+```
+
+Langfuse, LangSmith, Braintrust, and Logfire write that object. Each entry of `turns` is one source trace, in order. `turns[*].inputs` is what that turn handed the agent. The session output is the last turn. Before writing an entrypoint, fetch one imported session and read `item.inputs`:
+
+```bash
+kitaru session get SESSION_ID --output json
+```
+
+Unwrap `turns[*].inputs` in order. One turn is one agent call. A multi-turn session is several calls, in that order.
 
 ## Run spec environment
 
@@ -133,10 +145,10 @@ Confirmed from the worker and the task accessor, not from `importer-backed.md`. 
 
 1. The replay task's inputs are the baseline session's `inputs` (`replay_pipeline.py` sets `AgentTask.inputs` from `baseline.inputs`).
 2. The worker starts `run_spec.command` in `run_spec.working_dir`. It does not put the inputs on argv or stdin.
-3. It sets `KITARU_TASK_INPUTS` to the JSON of those inputs when the UTF-8 encoding is at most 32768 bytes. Above that, it omits the variable.
+3. It sets `KITARU_TASK_INPUTS` to the JSON of those inputs when the UTF-8 encoding is at most 32768 bytes. Above that, it omits the variable. Large inputs still work: `get_task_inputs()` loads them from the task spec, as the next step says.
 4. It always sets `KITARU_TASK_ID`. On a replay it also sets `KITARU_REPLAY_ID`. The child gets `KITARU_API_URL` and a task-scoped `KITARU_API_TOKEN`. The worker's `KITARU_API_KEY` is stripped from the child.
-5. `kitaru.task.get_task_inputs()` returns the decoded `KITARU_TASK_INPUTS` when it is set. Otherwise, if `KITARU_TASK_ID` is set, it GETs `/api/v1/tasks/{task_id}/spec` and returns `details.inputs`. Outside a task it returns `None`.
-6. `ImporterBackedAdapter.run` does not read that value. It calls the function with the arguments the entrypoint passes. The entrypoint reads `get_task_inputs()` and passes the result into `adapter.run(func, ...)`.
+5. `kitaru.task.get_task_inputs()` returns the decoded `KITARU_TASK_INPUTS` when it is set. Otherwise, if `KITARU_TASK_ID` is set, it GETs `/api/v1/tasks/{task_id}/spec` and returns `details.inputs`. That fetch is how inputs above 32768 bytes still reach the entrypoint. Outside a task it returns `None`.
+6. `ImporterBackedAdapter.run` does not read that value. It calls the function with the arguments the entrypoint passes. The entrypoint reads `get_task_inputs()`, unwraps `turns[*].inputs` in order, and passes each turn's inputs into `adapter.run(func, ...)` as one agent call.
 
 `importer-backed.md` shows:
 
@@ -147,7 +159,7 @@ adapter = LangfuseAdapter()
 result = adapter.run(run_agent, "What is an AI agent?")
 ```
 
-For a replay, the second argument has to be the value from `get_task_inputs()`, not a hardcoded prompt. `run_async` is the async form. The adapter imports the provider trace after the call and records origin `replay` when `KITARU_REPLAY_ID` is set, otherwise `recorded`.
+For a replay, the second argument is one turn's `inputs` from `get_task_inputs()`, not a hardcoded prompt and not the whole envelope. `run_async` is the async form. The adapter imports the provider trace after the call and records origin `replay` when `KITARU_REPLAY_ID` is set, otherwise `recorded`.
 
 ## What an importer-backed version can and cannot do
 
