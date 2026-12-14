@@ -181,14 +181,26 @@ Write `kitaru-model-swap-run.json` as in section 7, with `"path": "B"`. Each can
 
 ## 3. Make a shortlist
 
-1. Ask where the suggestions come from: a pasted Pydantic selector result, a leaderboard, or the user's own list. Do not fetch those pages unless the user asks you to.
-2. Keep up to three suggestions. If they offer more, ask which three to test this pass.
-3. Record each suggestion's source in the user's words. When the source gives a list price, record the input and output price per million tokens. Pydantic's selector does.
-4. Add one cheap floor model from a provider the worker can already call. Prefer the same provider as the current model. If you are not sure which current id is the cheap one, ask the user to name it. Its source is "cheap floor". If a suggestion is already that cheap model, use it as the floor and do not add another.
-5. Drop a suggestion that is the current model. Tell the user you left it out because it is the model already in use.
-6. Translate every remaining id to the provider's own model id.
-7. Show the shortlist, with sources, and let the user edit it. Continue with their edited list. Four candidates is still the maximum.
-8. For each provider on the shortlist, check that the worker has a key. If a key is missing, ask the user to add it and restart the worker, then stop before any paid run. In the same environment the worker uses, check that the agent's framework has the package it needs for each candidate's provider. For example, a LangChain agent needs `langchain-google-genai` to swap to a Gemini model, and `langchain-anthropic` for a Claude model. If one is missing, tell the user which package to install, and drop that candidate or wait. A missing package makes every replay of that model fail.
+A pasted Pydantic selector result, a leaderboard, an article, or the user's own picks all count. Record each model's source in the user's words, and the input and output price per million tokens when the source lists them. Do not fetch those pages unless the user asks you to.
+
+When the user has no suggestions yet, help them get some. Do not stop.
+
+1. Write a short description of the agent from its code: what it does, its tools, who uses it, how often, and its current model. Pull out its system prompt. When the code does not say who uses it or how often, ask. Show the description and the system prompt together in one copy-ready block.
+2. Give them https://pydantic.dev/models/select and say plainly: "This sends your agent's description and system prompt to Pydantic. Only paste it if you're OK with that." Suggest running it twice, once on "Balanced" and once on "Cheapest that works". Never open or fill the page yourself.
+3. Ask them to paste the results back, including the listed prices. Record the source and the list price for each model.
+4. Keep up to three suggestions. If they offer more, ask which three to test this pass.
+5. Add one cheap floor model from a provider the worker can already call. Prefer the same provider as the current model. If you are not sure which current id is the cheap one, ask the user to name it. Its source is "cheap floor". If a suggestion is already that cheap model, use it as the floor and do not add another.
+6. Drop a suggestion that is the current model. Tell the user you left it out because it is the model already in use.
+7. Translate every remaining id to the provider's own model id.
+8. Before the shortlist is final, check that each model exists for the user's account. List the models their provider API key can reach, using the key from the environment, and do not print the key. For OpenAI:
+
+```bash
+curl -s https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY"
+```
+
+Use that provider's models list the same way for any other provider. Drop or flag any suggested model that is not in the list, and tell the user which. If the list request fails, say so and leave the models in place until the user decides.
+9. Show the shortlist, with sources, and let the user edit it. Continue with their edited list. Four candidates is still the maximum.
+10. For each provider on the shortlist, check that the worker has a key. If a key is missing, ask the user to add it and restart the worker, then stop before any paid run. In the same environment the worker uses, check that the agent's framework has the package it needs for each candidate's provider. For example, a LangChain agent needs `langchain-google-genai` to swap to a Gemini model, and `langchain-anthropic` for a Claude model. If one is missing, tell the user which package to install, and drop that candidate or wait. A missing package makes every replay of that model fail.
 
 ## 4. Check sessions and pin a cohort
 
