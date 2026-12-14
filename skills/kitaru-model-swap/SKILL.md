@@ -57,6 +57,8 @@ Wait until they say they have signed in, then run `kitaru status` again.
 
 Import a recent sample of their traces. Aim for 30–50 traces that cover the agent's normal work and some hard cases. Start a worker (`kitaru worker start`) in this folder. Register the agent when it does not exist yet (`kitaru agent register AGENT`, with no command). Then import. Replace the importer name for LangSmith, Braintrust, Logfire, or Phoenix. When the import finishes, stop the worker process this skill started. There is no `kitaru worker stop`. Never stop a worker this skill did not start.
 
+Before importing, check which project the workspace's default connection reads. Run `kitaru connection list` and `kitaru connection get` on the provider's default, and compare its host or project with the project in this folder's `.env`. Do not print secret values. When they match, import with that default. When they differ, or there is no default, explain that and ask before creating a connection. Say that a new connection stores the user's tracing credentials in the Kitaru workspace. Name it clearly, for example after the project, and do not pass `--default`, so the existing default stays as it is. Pass the connection you were told to use with `--connection`.
+
 ```bash
 kitaru session import \
   --importer kitaru/langfuse@latest \
