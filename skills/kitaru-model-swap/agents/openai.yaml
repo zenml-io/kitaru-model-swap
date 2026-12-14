@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kitaru Model Swap"
+  short_description: "Test model suggestions on your own agent with Kitaru"
+  default_prompt: "Use $kitaru-model-swap to find out whether a cheaper or better model works on my agent."
