@@ -53,7 +53,7 @@ Stop in these cases:
 
 1. Ask where the suggestions come from: a pasted Pydantic selector result, a leaderboard, or the user's own list. Do not fetch those pages unless the user asks you to.
 2. Keep up to three suggestions. If they offer more, ask which three to test this pass.
-3. Record each suggestion's source in the user's words.
+3. Record each suggestion's source in the user's words. When the source gives a list price, record the input and output price per million tokens. Pydantic's selector does.
 4. Add one cheap floor model from a provider the worker can already call. Prefer the same provider as the current model. If you are not sure which current id is the cheap one, ask the user to name it. Its source is "cheap floor". If a suggestion is already that cheap model, use it as the floor and do not add another.
 5. Drop a suggestion that is the current model. Tell the user you left it out because it is the model already in use.
 6. Translate every remaining id to the provider's own model id.
@@ -144,7 +144,7 @@ Show the user all of the following, then wait. Do not create an experiment or st
 - The number of sessions, and whether this is a first look
 - What each check looks at
 - The tool policy for each tool: which tools replay recorded results, and which read-only tools run live. For each live tool, say in plain words why it is safe. A call that stays on recorded results fails when its arguments differ
-- The total work, with cost as an estimate: one replay per session per candidate, plus one scoring of the current model, plus judge calls when a judge is used. Give a dollar figure only from prices the user or the suggestion already supplied. Otherwise give the call counts and say the dollar figure is unknown. Say that Kitaru may not have prices for new models. If so, the report shows token counts instead of cost
+- The total work, with cost as an estimate: one replay per session per candidate, plus one scoring of the current model, plus judge calls when a judge is used. Give a dollar figure only from prices the user or the suggestion already supplied. Otherwise give the call counts and say the dollar figure is unknown. Say that Kitaru may not have prices for new models. If a list price was recorded, the report estimates cost from it. If neither a Kitaru cost nor a list price exists, the report shows token counts instead of cost
 - The limits in the report section below
 
 One approval covers creating the experiments, starting the runs, and any read-only tool proposed for live use. A tool with outside effects stays on recorded results. Running that tool live needs a separate approval that names the safe test setup. Do not fold it into this yes.
@@ -250,6 +250,14 @@ Compare the candidate with the current model on the same sessions and the same c
 - **unclear:** net regressions of 1 or 2. Also unclear when there are fewer than 15 sessions, many checks have no evidence, tool misses make up most failures, the results conflict, or the sessions are too easy under the floor-model rule below.
 - **doesn't hold up:** net regressions of 3 or more, or clearly worse on a named priority.
 
+Clearly worse, for the two priorities the user named:
+
+- **Cost:** cost per passed task more than 1.5× the current model's.
+- **Speed:** median latency more than 1.5× the comparable baseline. If there is no comparable baseline, speed can't be clearly worse.
+- **Quality:** use net regressions, as above.
+
+1.5× is a starting value. Tell the user what threshold was used. Below 1.5×, cost or speed is not clearly worse, and it counts as no worse for the holds-up rule. Quality still uses net regressions.
+
 A difference of 1 or 2 sessions can come from normal variation in model output, so it's reported as unclear rather than as a regression.
 
 The floor is not a suggestion. It has its own section.
@@ -265,10 +273,10 @@ One table. The current model is the first row. The floor is the last row, labele
 - **Completed / attempted:** replays that produced a result session, over replays started.
 - **Failed:** replays that failed for a reason other than a tool miss or a token-limit stop.
 - **Tool misses:** history misses.
-- **Cost per passed task:** the sum of `kitaru/cost` on tasks that passed the user rules, divided by how many passed. Write `n/a` when none passed. If `kitaru/cost` is empty for most of a model's sessions, write unknown (not priced in Kitaru) and fill the token columns instead.
+- **Cost per passed task:** the sum of `kitaru/cost` on tasks that passed the user rules, divided by how many passed. Write `n/a` when none passed. If `kitaru/cost` is empty but a list price is known, estimate each passed session's cost as input tokens × input price + output tokens × output price, add them up, and divide by the number passed. Write it as `$X (estimate from list price)`. Use it in the verdict, and say it's an estimate. If neither a Kitaru cost nor a list price exists, write unknown (not priced in Kitaru) and fill the token columns instead.
 - **Input tokens per task:** the median input tokens over completed replays, from the session's recorded token counts.
 - **Output tokens per task:** the median output tokens over completed replays, from the session's recorded token counts.
-- **List price:** a price the user or the suggestion already supplied. Write `unknown` otherwise. Do not open a pricing page unless the user asks.
+- **List price:** fill it from the price recorded on the shortlist, as `$in / $out` per 1M tokens. Write `unknown` when the source did not give one. Do not open a pricing page unless the user asks.
 - **Latency:** the median from `kitaru/latency` on completed replays. Say that it is the median. In the current model's row, write its latency as `X s (original recording, not comparable)`. Compare latency only between candidates, since they all ran the same way. If speed is one of the user's two priorities, do not judge it against the recorded baseline. Say a fair comparison needs the current model replayed the same way, and offer that as the next step. It is a paid run, so it needs its own approval.
 - **Tool calls:** the median tool-call count on completed replays.
 - **Token-limit stops:** replays whose error says the model hit a context or output limit.
@@ -295,7 +303,7 @@ State the limits that apply to this run:
 - A failed run status means at least one replay failed
 - The aggregate pairs only the latest 50 replays; this report uses every replay
 - Cost is an estimate, and a missing list price is unknown
-- Cost is unknown for any model Kitaru has no price for. Token counts are shown instead
+- When Kitaru has no price and a list price was recorded, cost is an estimate from that list price. When neither exists, cost is unknown and token counts are shown instead
 - The current model is scored on its original recorded sessions, while candidates run as fresh replays from the same inputs. Some difference can come from that, not from the model
 - Replay latency includes worker and agent startup, so it isn't comparable with the original recordings
 - The report does not choose a model
