@@ -22,20 +22,54 @@ This skill stands alone. Do not require another Kitaru skill, and do not send th
 - Check that a key is present by testing that the variable is non-empty, or that a Kitaru connection exists. Never print a secret, a prefix, or a length. A key in this shell does not mean a worker that is already running can see it.
 - Score every model, including the current one, with the same checks on the same sessions.
 
-## 1. Check setup
+## 1. Getting started
 
-1. Before deciding `kitaru` is not installed, look for the project's own environment: a `.venv/` or `venv/` folder, `uv run`, or `poetry run`. If you find one, use it for every `kitaru` command in this run, and tell the user which environment you're using.
-2. Run `kitaru status`.
-3. If `kitaru status` reaches the server but says the credential was rejected or expired, tell the user to run `kitaru login` themselves, in their own terminal, because it opens an interactive browser sign-in. Then wait. Never try to sign in for them. When they say they have signed in, run `kitaru status` again.
-4. If the user named an agent, page `kitaru session list --agent AGENT` until you know whether it has recorded sessions. If they did not name one, run `kitaru agent list` and ask which agent.
+Check which case this is before asking. Look for `kitaru` on `PATH` and in the project's own environment: a `.venv/` or `venv/` folder, `uv run`, or `poetry run`. If you find a project environment, use it for every `kitaru` command in this run, and tell the user which one. When a `kitaru` command exists, run `kitaru status`. When status is connected and the user named an agent, page `kitaru session list --agent AGENT` until you know whether that agent has sessions. When they did not name one, run `kitaru agent list`. Read the repo for a tracing provider: Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix.
 
-Stop and send the user to https://docs.zenml.io/kitaru/getting-started/quickstart when any of these are true:
+If those checks do not settle the case, ask which of the three the user is in.
 
-- `kitaru` is not installed, after the environment check above
-- status shows the CLI is not connected, for a reason other than a rejected or expired credential
-- the agent has no recorded sessions
+### Case 1. Already on Kitaru
 
-Setting up recording is out of scope. Do not register an agent or import traces.
+The CLI is connected and this agent has sessions recorded by a Kitaru adapter. This is path A. Continue with section 2. Do not register an agent or import traces.
+
+If `kitaru status` reaches the server but says the credential was rejected or expired, tell the user to run `kitaru login` themselves, in their own terminal, because it opens an interactive browser sign-in. Then wait. Never try to sign in for them. When they say they have signed in, run `kitaru status` again.
+
+### Case 2. Traces in another system, and no Kitaru yet
+
+The traces are in Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix. Follow `references/importer-path.md` for the exact flags. This becomes path B.
+
+The installer downloads and runs a script. Show this command and ask before running it. Run it in the agent's repository. Do not copy the install steps into the conversation. Follow the installer and https://docs.zenml.io/kitaru/getting-started/installation.
+
+```bash
+curl -fsSL https://kitaru.ai/install | bash
+```
+
+Inside that project, later commands are `uv run kitaru`. Let the user choose a server, then they run the login themselves. It is an interactive sign-in. Never sign in for them.
+
+- Local: `uv run kitaru login --local`. Free and open source. Needs Docker or Podman.
+- Managed cloud: `uv run kitaru login`. 14-day trial, no credit card.
+
+Wait until they say they have signed in, then run `kitaru status` again.
+
+Import a recent sample of their traces. Aim for 30–50 traces that cover the agent's normal work and some hard cases. Start a worker (`kitaru worker start`). Register the agent when it does not exist yet (`kitaru agent register AGENT`, with no command). Then import. Replace the importer name for LangSmith, Braintrust, Logfire, or Phoenix.
+
+```bash
+kitaru session import \
+  --importer kitaru/langfuse@latest \
+  --agent AGENT@latest \
+  --since 7d \
+  --max-sessions 50 \
+  --tag imported-baseline \
+  --wait
+```
+
+Page `kitaru session list --agent AGENT --origin imported`. A multi-turn conversation should be one session. When each turn landed as its own session, import again with `--join-on` set to the JSON Pointer for the conversation id. The pointer starts with `/`. Phoenix imports one session per trace, and its importer has no `--join-on`.
+
+Then continue with path B, the section after "Understand the agent". The shortlist, the cohort, and the checks in sections 3, 4, and 5 still apply.
+
+### Case 3. No traces anywhere
+
+This skill needs existing traces, from Kitaru or from Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix. Send the user to https://docs.zenml.io/kitaru and stop.
 
 ## 2. Understand the agent
 
