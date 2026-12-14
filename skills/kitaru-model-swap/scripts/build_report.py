@@ -397,6 +397,7 @@ class ModelRow:
     unchanged: int
     net_regressions: int | None
     regressed_labels: list[str]
+    comparison_no_evidence: int
     cost_per_passed: float | None
     cost_estimated: bool
     input_tokens: float | None
@@ -744,6 +745,7 @@ def compute_report(spec: RunSpec, loaded: LoadedRuns) -> ReportModel:
         unchanged=0,
         net_regressions=None,
         regressed_labels=[],
+        comparison_no_evidence=0,
         cost_per_passed=base_cost,
         cost_estimated=False,
         input_tokens=_median(base_numbers["input_tokens"]),
@@ -764,7 +766,7 @@ def compute_report(spec: RunSpec, loaded: LoadedRuns) -> ReportModel:
         result_ids = [result_id for _baseline, result_id, _label in pairings[candidate.run_id]]
         result_states = [state_of(session_id) for session_id in result_ids]
         passed, failed, missing = _count_states(result_states)
-        improved = regressed = unchanged = 0
+        improved = regressed = unchanged = compared_missing = 0
         regressed_labels: list[str] = []
         for baseline_id, result_id, replay_id in pairings[candidate.run_id]:
             before = state_of(baseline_id)
@@ -783,6 +785,8 @@ def compute_report(spec: RunSpec, loaded: LoadedRuns) -> ReportModel:
                 )
             elif before in ("pass", "fail") and after == before:
                 unchanged += 1
+            else:
+                compared_missing += 1
         cost, estimated = _passed_cost(
             [session_id for session_id, state in zip(result_ids, result_states) if state == "pass"],
             result_ids,
@@ -810,6 +814,7 @@ def compute_report(spec: RunSpec, loaded: LoadedRuns) -> ReportModel:
             unchanged=unchanged,
             net_regressions=regressed - improved,
             regressed_labels=regressed_labels,
+            comparison_no_evidence=compared_missing,
             cost_per_passed=cost,
             cost_estimated=estimated,
             input_tokens=_median(numbers["input_tokens"]),
@@ -1066,6 +1071,286 @@ def _next_step(
     )
 
 
+def _fmt_count(value: float | None) -> str:
+    if value is None:
+        return "n/a"
+    if float(value).is_integer():
+        return str(int(value))
+    return f"{value:.1f}"
+
+
+def _fmt_latency(row: ModelRow) -> str:
+    if row.latency_seconds is None:
+        return "n/a"
+    seconds = f"{row.latency_seconds:.1f} s"
+    if row.current:
+        return f"{seconds} (original recording, not comparable)"
+    return f"{seconds} (median)"
+
+
+def _fmt_price(price: tuple[float, float] | None) -> str:
+    if price is None:
+        return "unknown"
+
+    def one(amount: float) -> str:
+        text = f"{amount:.4f}".rstrip("0").rstrip(".")
+        return f"${text}"
+
+    return f"{one(price[0])} / {one(price[1])} per 1M"
+
+
+def _fmt_pass_rate(row: ModelRow) -> str:
+    text = f"{row.passed}/{row.scored}"
+    if row.no_evidence:
+        text += f" ({row.no_evidence} no evidence)"
+    return text
+
+
+def _md_cell(value: str) -> str:
+    return value.replace("|", "\\|").replace("\n", " ")
+
+
+def _tool_policy_limit(policy: dict[str, Any]) -> str:
+    default = policy.get("default")
+    default_type = default.get("type") if isinstance(default, dict) else None
+    tools = policy.get("tools") if isinstance(policy.get("tools"), dict) else {}
+    live = [
+        name
+        for name, cfg in tools.items()
+        if isinstance(cfg, dict) and cfg.get("type") == "passthrough"
+    ]
+    if default_type == "passthrough":
+        return (
+            "Tools in this run used passthrough, so they ran live. "
+            "A history miss applies when a tool stays on recorded results: "
+            "a different argument then fails the replay and counts as a tool miss."
+        )
+    if live:
+        names = ", ".join(str(name) for name in live)
+        return (
+            f"{names} ran live. Every other tool replayed recorded results, "
+            "so a different argument fails the replay and counts as a tool miss."
+        )
+    return (
+        "Tools replayed recorded results. A different tool argument fails "
+        "the replay and counts as a tool miss."
+    )
+
+
+def _cost_limit(rows: list[ModelRow]) -> str:
+    estimates = [row.short_name for row in rows if row.cost_estimated]
+    unknown = [row.short_name for row in rows if row.cost_per_passed is None]
+    priced = [
+        row.short_name
+        for row in rows
+        if row.cost_per_passed is not None and not row.cost_estimated
+    ]
+    parts: list[str] = []
+    if priced:
+        verb = "uses" if len(priced) == 1 else "use"
+        parts.append(f"{', '.join(priced)} {verb} kitaru/cost.")
+    if estimates:
+        verb = "is" if len(estimates) == 1 else "are"
+        parts.append(
+            f"{', '.join(estimates)} {verb} an estimate from list price, "
+            "because Kitaru had no price for most of those sessions."
+        )
+    if unknown:
+        verb = "is" if len(unknown) == 1 else "are"
+        parts.append(
+            f"{', '.join(unknown)} {verb} unknown (not priced in Kitaru). "
+            "The token columns are filled instead."
+        )
+    if not parts:
+        return "Cost per passed task was not available."
+    return " ".join(parts)
+
+
+def write_markdown(path: Path, spec: RunSpec, report: ReportModel) -> None:
+    """Write the section 9 report. This file is the source of truth."""
+    lines: list[str] = ["# Model swap report", ""]
+    lines.append(f"Agent: {spec.agent} ({spec.agent_version})")
+    lines.append("")
+    lines.append(f"Current model: {spec.current_model}")
+    lines.append("")
+    lines.append(f"Priorities: {', '.join(spec.priorities)}")
+    lines.append("")
+    lines.append("Rule checks: " + ", ".join(check.label for check in spec.rule_checks))
+    lines.append("")
+    lines.append("## Verdicts")
+    lines.append("")
+    suggestions = [row for row in report.rows if not row.current and not row.floor]
+    if not suggestions:
+        lines.append("No suggestions were in this run.")
+        lines.append("")
+    for row in suggestions:
+        lines.append(
+            f"Suggested by {row.source}: {row.short_name} {row.verdict} on your agent"
+        )
+        lines.append("")
+        lines.append(row.evidence)
+        lines.append("")
+    lines.append("The floor is not a suggestion. It has its own section.")
+    lines.append("")
+    lines.append("## Table")
+    lines.append("")
+    lines.append("Latency, token counts, and tool calls are medians.")
+    lines.append("")
+    header = [
+        "Model",
+        "Pass rate",
+        "Completed / attempted",
+        "Failed",
+        "Tool misses",
+        "Cost per passed task",
+        "Input tokens per task",
+        "Output tokens per task",
+        "List price",
+        "Latency",
+        "Tool calls",
+        "Token-limit stops",
+    ]
+    lines.append("| " + " | ".join(header) + " |")
+    lines.append("| " + " | ".join("---" for _ in header) + " |")
+    for row in report.rows:
+        if row.current:
+            completed = failed = misses = stops = "n/a"
+        else:
+            completed = f"{row.completed}/{row.attempted}"
+            failed = str(row.failed_replays)
+            misses = str(row.tool_misses)
+            stops = str(row.token_limit_stops)
+        cells = [
+            row.short_name,
+            _fmt_pass_rate(row),
+            completed,
+            failed,
+            misses,
+            _cost_phrase(row),
+            _fmt_count(row.input_tokens),
+            _fmt_count(row.output_tokens),
+            _fmt_price(row.list_price_per_1m),
+            _fmt_latency(row),
+            _fmt_count(row.tool_calls),
+            stops,
+        ]
+        lines.append("| " + " | ".join(_md_cell(cell) for cell in cells) + " |")
+    lines.append("")
+    lines.append("## What changed")
+    lines.append("")
+    lines.append(
+        "A session improved when it fails on the current model and passes on the candidate. "
+        "It regressed when the reverse is true. It stayed unchanged when both pass or both fail. "
+        "A session with no evidence on either side is counted separately."
+    )
+    lines.append("")
+    for row in report.rows:
+        if row.current:
+            continue
+        lines.append(f"### {row.short_name}")
+        lines.append("")
+        if row.floor:
+            lines.append(f"Floor model. Source: {row.source}.")
+        else:
+            lines.append(f"Suggested by {row.source}.")
+        lines.append("")
+        net = "n/a" if row.net_regressions is None else _signed(row.net_regressions)
+        lines.append(
+            f"{row.improved} improved, {row.regressed} regressed, "
+            f"{row.unchanged} unchanged. Net regressions {net}."
+        )
+        lines.append("")
+        if row.comparison_no_evidence:
+            lines.append(
+                f"{row.comparison_no_evidence} sessions had no evidence on one side, "
+                "so they are not in those three counts."
+            )
+            lines.append("")
+        if row.regressed_labels:
+            lines.append("Regressed sessions:")
+            lines.append("")
+            for label in row.regressed_labels:
+                lines.append(f"- {label}")
+            lines.append("")
+        else:
+            lines.append("No sessions regressed.")
+            lines.append("")
+    lines.append("## Floor model")
+    lines.append("")
+    lines.append(report.floor_text)
+    lines.append("")
+    lines.append("## Limits")
+    lines.append("")
+    if report.session_count < 15:
+        lines.append(
+            f"- This run scored {report.session_count} sessions, so it is a first look. "
+            "Under 15 sessions the verdict is unclear."
+        )
+    else:
+        lines.append(
+            f"- This run scored {report.session_count} sessions. "
+            "Under 15 sessions this is a first look."
+        )
+    noise = int(spec.thresholds["noise_sessions"])
+    ratio = _format_threshold(spec.thresholds["clearly_worse_ratio"])
+    lines.append(
+        f"- A difference of 1 or 2 sessions can be normal variation. "
+        f"The noise margin used here is {noise} sessions."
+    )
+    lines.append(
+        f"- Clearly worse used a threshold of {ratio}. "
+        "Below that, cost or speed counts as no worse. Quality still uses net regressions."
+    )
+    lines.append(f"- {_tool_policy_limit(spec.tool_policy)}")
+    no_evidence = sum(row.no_evidence for row in report.rows)
+    if no_evidence:
+        lines.append(
+            f"- {no_evidence} session results had no evidence. "
+            "A check with no evidence is neither a pass nor a fail."
+        )
+    else:
+        lines.append(
+            "- No session in this run lacked evidence. "
+            "A check with no evidence is neither a pass nor a fail."
+        )
+    if report.infra_failures:
+        lines.append(
+            f"- {report.infra_failures} replays failed for an infrastructure reason. "
+            "A failed run status means at least one replay failed."
+        )
+    else:
+        lines.append(
+            "- No replay failed for an infrastructure reason. "
+            "A failed run status means at least one replay failed."
+        )
+    lines.append(
+        "- The aggregate pairs only the latest 50 replays. This report uses every replay."
+    )
+    lines.append(f"- {_cost_limit(report.rows)}")
+    lines.append(
+        "- The current model is scored on its original recorded sessions, while candidates "
+        "run as fresh replays from the same inputs. Some difference can come from that, "
+        "not from the model."
+    )
+    lines.append(
+        "- Replay latency includes worker and agent startup, so it isn't comparable "
+        "with the original recordings. The current model's latency is the original recording."
+    )
+    if "speed" in spec.priorities:
+        lines.append(
+            "- Speed is a named priority. It is not judged against the recorded baseline. "
+            "A fair comparison needs the current model replayed the same way."
+        )
+    lines.append("- The report does not choose a model. You decide whether to switch.")
+    lines.append("")
+    lines.append("## Next step")
+    lines.append("")
+    lines.append(report.next_step)
+    lines.append("")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Define every input the script accepts."""
     parser = argparse.ArgumentParser(
@@ -1136,14 +1421,17 @@ def _print_summary(report: ReportModel) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Load the runs, compute the report, and print the verdict table."""
+    """Load the runs, compute the report, and write the markdown file."""
     args = build_parser().parse_args(argv)
     try:
         spec = load_run_file(Path(args.run_file))
         loaded = load_kitaru(KitaruClient(args.kitaru_cmd), spec)
         report = compute_report(spec, loaded)
+        destination = Path(args.output_dir) / "kitaru-model-swap-report.md"
+        write_markdown(destination, spec, report)
     except ReportError as exc:
         fail(str(exc))
+    print(f"wrote {destination}")
     _print_summary(report)
 
 
