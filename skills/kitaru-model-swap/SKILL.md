@@ -161,6 +161,35 @@ kitaru worker start --concurrency 2
 
 If a worker is already running at another concurrency, tell the user and ask before restarting it at 2. On HTTP 429, lower the concurrency. Do not add workers.
 
+Before creating experiments, write `kitaru-model-swap-run.json` in the user's project. Copy `tool_policy` from the confirmation. `list_price_per_1m` is optional, and only when the source gave an input and output price per million tokens. `group_by` is optional: `name`, `external_id`, or `tag:<prefix>`. Leave `run_id` empty until that candidate's run starts, then fill it.
+
+```json
+{
+  "agent": "AGENT",
+  "agent_version": "AGENT@VERSION",
+  "current_model": "PROVIDER_MODEL_ID",
+  "cohort_version_id": "COHORT_VERSION_ID",
+  "priorities": ["quality", "cost"],
+  "rule_checks": ["answer_correct@VERSION"],
+  "builtin_checks": {
+    "cost": "kitaru/cost@VERSION",
+    "latency": "kitaru/latency@VERSION",
+    "tool_health": "kitaru/tool-health@VERSION"
+  },
+  "tool_policy": {"default": {"type": "history", "scope": "baseline", "on_miss": "fail"}},
+  "thresholds": {"noise_sessions": 2, "clearly_worse_ratio": 1.5, "too_easy_pass_rate": 0.9},
+  "candidates": [
+    {
+      "model": "PROVIDER_MODEL_ID",
+      "source": "SOURCE",
+      "run_id": "RUN_ID",
+      "list_price_per_1m": {"input": 1.0, "output": 5.0},
+      "floor": false
+    }
+  ]
+}
+```
+
 2. Create one experiment per candidate. Change only the model. Copy the evaluator list, the evaluator params, and the tool policy from the confirmation onto every experiment. When every tool stays on recorded results, use:
 
 ```bash
@@ -194,7 +223,7 @@ kitaru experiment run start EXPERIMENT \
   --baseline-evaluation-mode if_missing
 ```
 
-`if_missing` scores the current model once and reuses that score for every candidate.
+`if_missing` scores the current model once and reuses that score for every candidate. When the run starts, write its id into that candidate's `run_id` in `kitaru-model-swap-run.json`.
 
 4. Watch each run until it settles:
 
@@ -232,9 +261,20 @@ Use the aggregate as a check on your own counts. The report comes from the full 
 
 ## 9. Write the report
 
-Run this skill's `scripts/build_report.py`, in the `scripts` directory beside this file. Read `python scripts/build_report.py --help` and pass the run ids, the cohort version, and the shortlist it asks for. The markdown file it writes in the user's project is the report.
+From the user's project, run this skill's script. `scripts/build_report.py` is the file in the `scripts` directory beside this file. `KITARU_CMD` is the kitaru command used for the runs, such as `.venv/bin/kitaru`, `uv run kitaru`, or `poetry run kitaru`. If the script is not in the working directory, pass its path and set `--output-dir` to the user's project.
 
-The report must follow the shape below. If the script is not in the installed skill, write `kitaru-model-swap-report.md` in the user's project in that shape, and say the script was missing.
+```bash
+python scripts/build_report.py --run-file kitaru-model-swap-run.json --kitaru-cmd "KITARU_CMD"
+```
+
+It writes two files in the user's project:
+
+- `kitaru-model-swap-report.md` is the source of truth.
+- `kitaru-model-swap-report.html` is the same report as one page. It can be printed to PDF, or shared as an artifact.
+
+Tell the user where both files are.
+
+The report follows the shape below. If the script fails, say that it failed and why, then write `kitaru-model-swap-report.md` by hand in that shape.
 
 ### Verdicts
 
