@@ -1214,11 +1214,13 @@ def _limit_items(spec: RunSpec, report: ReportModel) -> list[str]:
             f"This run scored {report.session_count} sessions, so it is a first look. "
             "Under 15 sessions the verdict is unclear."
         )
-    else:
+    elif report.session_count < 30:
         items.append(
             f"This run scored {report.session_count} sessions. "
-            "Under 15 sessions this is a first look."
+            "This is smaller than the preferred 30 sessions."
         )
+    else:
+        items.append(f"This run scored {report.session_count} sessions.")
     noise = int(spec.thresholds["noise_sessions"])
     ratio = _format_threshold(spec.thresholds["clearly_worse_ratio"])
     items.append(

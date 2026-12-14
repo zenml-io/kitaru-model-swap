@@ -67,6 +67,8 @@ class HubbleReportTest(unittest.TestCase):
             self.assertIn("test the floor model on more sessions", text.lower())
             self.assertIn("not too easy", text.lower())
             self.assertNotIn("may be too easy", text.lower())
+            self.assertIn("This is smaller than the preferred 30 sessions.", text)
+            self.assertNotIn("first look", text.lower())
 
         self.assertIn("gpt-5.4-mini (current)", markdown)
         self.assertIn("<svg", html)
@@ -89,6 +91,29 @@ class HubbleReportTest(unittest.TestCase):
             )
         self.assertEqual(completed.returncode, 2)
         self.assertIn("agent_version", completed.stderr)
+
+    def test_session_count_limit_wording(self) -> None:
+        spec = SimpleNamespace(
+            thresholds={"noise_sessions": 2, "clearly_worse_ratio": 1.5},
+            tool_policy={"default": {"type": "passthrough"}},
+            priorities=["quality", "cost"],
+        )
+
+        def lines(count: int) -> str:
+            model = SimpleNamespace(session_count=count, rows=[], infra_failures=0)
+            return " ".join(report._limit_items(spec, model))
+
+        under = lines(14)
+        self.assertIn("first look", under)
+        self.assertNotIn("preferred 30", under)
+        for count in (15, 29):
+            text = lines(count)
+            self.assertIn("This is smaller than the preferred 30 sessions.", text)
+            self.assertNotIn("first look", text)
+        full = lines(30)
+        self.assertIn("This run scored 30 sessions.", full)
+        self.assertNotIn("first look", full)
+        self.assertNotIn("preferred 30", full)
 
     def test_group_by_reads_the_baseline_tag(self) -> None:
         spec = SimpleNamespace(group_by="tag:case-")
