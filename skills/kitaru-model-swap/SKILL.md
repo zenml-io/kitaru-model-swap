@@ -44,10 +44,10 @@ The installer downloads and runs a script. Show this command and ask before runn
 curl -fsSL https://kitaru.ai/install | bash
 ```
 
-Inside that project, later commands are `uv run kitaru`. Let the user choose a server, then they run the login themselves. It is an interactive sign-in. Never sign in for them.
+Inside that project, later commands are `uv run kitaru`. Let the user choose a server, then they run the login themselves. It is an interactive sign-in. Never sign in for them. Say that importing copies their real traces into Kitaru, and that those traces may contain customer data. Local keeps that copy on their machine.
 
-- Local: `uv run kitaru login --local`. Free and open source. Needs Docker or Podman.
-- Managed cloud: `uv run kitaru login`. 14-day trial, no credit card.
+- Local: `uv run kitaru login --local`. Free and open source. Needs Docker or Podman. The imported traces stay on this machine.
+- Managed cloud: `uv run kitaru login`. 14-day trial, no credit card. The imported traces are stored in the managed workspace.
 
 Wait until they say they have signed in, then run `kitaru status` again.
 
