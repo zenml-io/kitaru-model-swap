@@ -1,0 +1,1808 @@
+{
+  "01a272b7-fdf4-7479-a8e0-066bdb48aabb": [
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a70703dfd6e",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23934-8da6-76d6-9d3b-0ac9e886f89a",
+      "result_session_id": "01a272bc-1721-729d-be18-e8fb2b816497",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a6f6686bfa4",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23935-1039-73b2-a0c4-6a241ec85c47",
+      "result_session_id": "01a272bb-7ace-7076-bb73-d00651342b45",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a6eb8f985e5",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23936-0ba8-723d-b268-133b25330702",
+      "result_session_id": "01a272bb-7492-77a1-b021-636ea936d20d",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a6d92247d49",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23936-2227-71a9-ae84-31869827765a",
+      "result_session_id": "01a272ba-dceb-739a-80c8-cdc0db1d7316",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a6c564c7f7c",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23936-8e11-7400-8828-a5b9e1debc94",
+      "result_session_id": "01a272ba-dce8-73b2-bc18-776d4fc546fc",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a6b17190669",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23936-d77a-727b-9dcc-734e70f1718e",
+      "result_session_id": "01a272ba-4980-77a7-858e-0a86bcc89388",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a6ae290d685",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23937-085b-725d-b027-42a2ceedc122",
+      "result_session_id": "01a272ba-4983-731b-9100-7511e4e567e4",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a6966f666bc",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23937-6997-76a9-965f-2aebbbb66336",
+      "result_session_id": "01a272b9-c546-763e-90a7-03e92b3af33f",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a68f8037782",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23937-9822-72a8-9146-35667920e915",
+      "result_session_id": "01a272b9-c446-755c-a4c9-ca690cd85c00",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a6718489d83",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23937-c891-7739-823e-63f2bc16fa07",
+      "result_session_id": "01a272b9-4354-7658-830f-2e63d50c6974",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a669bb9d051",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23938-2769-713e-996b-eb5f6eb382bc",
+      "result_session_id": "01a272b9-42f9-7661-8365-9b8a5e7e8484",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a65a55f1d71",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23938-3f5f-7482-9518-a6576cc678db",
+      "result_session_id": "01a272b8-b62b-723f-aead-e683be70d85a",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a64ecc40d7c",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23938-55bd-77ee-be45-112340ffa9ef",
+      "result_session_id": "01a272b8-b63e-76a2-8601-1ab13cc44ebe",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a63fab088e8",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23938-6cfc-7185-9c5e-9fa9f026a30a",
+      "result_session_id": "01a272b8-1206-7096-995a-dcc27ac707c8",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b7-fdf8-70f3-b573-5a626baf636e",
+      "experiment_run_id": "01a272b7-fdf4-7479-a8e0-066bdb48aabb",
+      "baseline_session_id": "01a23938-83fd-71b6-ae5a-b2ce2ee8fbdc",
+      "result_session_id": "01a272b8-1202-7206-be91-0d180e8d0483",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    }
+  ],
+  "01a272b8-0807-75e3-9952-f97ce05b9a02": [
+    {
+      "id": "01a272b8-080b-7631-8a59-89c5aacd03b5",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23934-8da6-76d6-9d3b-0ac9e886f89a",
+      "result_session_id": "01a272c0-24ff-700e-b23f-3cf1c146f006",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89c4ce880a11",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23935-1039-73b2-a0c4-6a241ec85c47",
+      "result_session_id": "01a272bf-df57-71d5-8f8a-8a31ea0428bd",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89c3e1dcc010",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23936-0ba8-723d-b268-133b25330702",
+      "result_session_id": "01a272bf-97b1-72b5-836f-b097169b9dd2",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89c265ced254",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23936-2227-71a9-ae84-31869827765a",
+      "result_session_id": "01a272bf-4933-73f2-ae08-9389dacb0ba0",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89c1f90db176",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23936-8e11-7400-8828-a5b9e1debc94",
+      "result_session_id": "01a272bf-0b71-73ac-bc12-8df7a6281392",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89c0598f4244",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23936-d77a-727b-9dcc-734e70f1718e",
+      "result_session_id": "01a272be-ba2b-7388-a46e-1a0f202b26a5",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89bf1433b0e3",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23937-085b-725d-b027-42a2ceedc122",
+      "result_session_id": "01a272be-7d3c-7704-8018-7574927e210c",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89beac33914f",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23937-6997-76a9-965f-2aebbbb66336",
+      "result_session_id": "01a272be-3ac5-722f-9057-b028702e4620",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89bd5830b2d9",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23937-9822-72a8-9146-35667920e915",
+      "result_session_id": "01a272bd-f72d-72c6-9b28-eb271b11cb08",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89bca7082fce",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23937-c891-7739-823e-63f2bc16fa07",
+      "result_session_id": "01a272bd-bfae-7520-8f61-d7595fb49179",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89bbcab20b47",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23938-2769-713e-996b-eb5f6eb382bc",
+      "result_session_id": "01a272bd-4b38-7090-9fbd-ca64e420cad7",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89ba9f7ee4a1",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23938-3f5f-7482-9518-a6576cc678db",
+      "result_session_id": "01a272bd-383c-7325-8bbf-600c1ede5057",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89b93bd01596",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23938-55bd-77ee-be45-112340ffa9ef",
+      "result_session_id": "01a272bc-c587-75c8-915e-fae56e1160cf",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89b8b93536e5",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23938-6cfc-7185-9c5e-9fa9f026a30a",
+      "result_session_id": "01a272bc-ac3f-73de-b8c3-988d95dc373f",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-080b-7631-8a59-89b7b3a08827",
+      "experiment_run_id": "01a272b8-0807-75e3-9952-f97ce05b9a02",
+      "baseline_session_id": "01a23938-83fd-71b6-ae5a-b2ce2ee8fbdc",
+      "result_session_id": "01a272bc-1d3e-71d8-a04f-594f04cfbff0",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    }
+  ],
+  "01a272b8-12c6-71d4-89b7-3e7151abddab": [
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b278d28cc63",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23934-8da6-76d6-9d3b-0ac9e886f89a",
+      "result_session_id": "01a272c4-2fec-707e-b582-7177773d3636",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b26e76dd48c",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23935-1039-73b2-a0c4-6a241ec85c47",
+      "result_session_id": "01a272c3-f303-7504-893c-66bced6e5bf9",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b25648dd7b3",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23936-0ba8-723d-b268-133b25330702",
+      "result_session_id": "01a272c3-a419-7226-92d3-e7d2771135ad",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b24deb91884",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23936-2227-71a9-ae84-31869827765a",
+      "result_session_id": "01a272c3-6a6a-76e1-ac1b-faef30f77a3f",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b2374ac9fe7",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23936-8e11-7400-8828-a5b9e1debc94",
+      "result_session_id": "01a272c3-16f0-77c3-b9ae-edf332596ac2",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b22cfff3d59",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23936-d77a-727b-9dcc-734e70f1718e",
+      "result_session_id": "01a272c2-e023-7556-b24d-02d1daf5d9b8",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b21711fa77d",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23937-085b-725d-b027-42a2ceedc122",
+      "result_session_id": "01a272c2-7acb-72f4-adec-b00a68350b30",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b20fa1e98c4",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23937-6997-76a9-965f-2aebbbb66336",
+      "result_session_id": "01a272c2-5f42-7425-a051-e92cdbee6001",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b1fc333d5d3",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23937-9822-72a8-9146-35667920e915",
+      "result_session_id": "01a272c1-f6d6-721b-8f9f-4d78dc28628c",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b1e5e4c1473",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23937-c891-7739-823e-63f2bc16fa07",
+      "result_session_id": "01a272c1-d7b5-7604-8646-a4ef2dbdbe0d",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b1dcc6b6176",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23938-2769-713e-996b-eb5f6eb382bc",
+      "result_session_id": "01a272c1-7558-72ec-845c-e96fe243fd59",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b1c1e67d32e",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23938-3f5f-7482-9518-a6576cc678db",
+      "result_session_id": "01a272c1-5730-71eb-ad16-3732fb4d8e08",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b1ba0213ced",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23938-55bd-77ee-be45-112340ffa9ef",
+      "result_session_id": "01a272c0-ebc9-72b8-82be-a81bf9df3f68",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b1afd90cc0a",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23938-6cfc-7185-9c5e-9fa9f026a30a",
+      "result_session_id": "01a272c0-cc8c-7698-a1d8-a4e18afa3538",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "01a272b8-12ca-7746-a74d-1b196a975d65",
+      "experiment_run_id": "01a272b8-12c6-71d4-89b7-3e7151abddab",
+      "baseline_session_id": "01a23938-83fd-71b6-ae5a-b2ce2ee8fbdc",
+      "result_session_id": "01a272c0-7f32-772f-a9bd-5f02f01b1072",
+      "status": "completed",
+      "error": null,
+      "evaluators": [
+        {
+          "evaluator": "answer_correct",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "citation_grounded",
+          "version": 6,
+          "params": {}
+        },
+        {
+          "evaluator": "abstention",
+          "version": 4,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/cost",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/latency",
+          "version": 7,
+          "params": {}
+        },
+        {
+          "evaluator": "kitaru/tool-health",
+          "version": 7,
+          "params": {}
+        }
+      ]
+    }
+  ]
+}

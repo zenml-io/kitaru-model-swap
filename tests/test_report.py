@@ -1,0 +1,101 @@
+"""Offline check that the report script reproduces the Hubble run."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "skills" / "kitaru-model-swap" / "scripts" / "build_report.py"
+FAKE = ROOT / "tests" / "fake_kitaru.py"
+FIXTURES = ROOT / "tests" / "fixtures"
+
+sys.path.insert(0, str(SCRIPT.parent))
+import build_report as report  # noqa: E402
+
+
+class HubbleReportTest(unittest.TestCase):
+    def test_report_matches_the_hubble_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env = os.environ.copy()
+            env["KITARU_FIXTURE_DIR"] = str(FIXTURES)
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--run-file",
+                    str(FIXTURES / "run.json"),
+                    "--kitaru-cmd",
+                    f"{sys.executable} {FAKE}",
+                    "--output-dir",
+                    tmp,
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            markdown = (Path(tmp) / "kitaru-model-swap-report.md").read_text(encoding="utf-8")
+            html = (Path(tmp) / "kitaru-model-swap-report.html").read_text(encoding="utf-8")
+
+        self.assertIn("| gpt-5.4-mini (current) | 9/15 |", markdown)
+        for text in (markdown, html):
+            self.assertIn("9/15", text)
+            self.assertIn("11/15", text)
+            self.assertIn("10/15", text)
+            self.assertIn("8/15", text)
+            self.assertIn("-2", text)
+            self.assertIn("-1", text)
+            self.assertIn("+1", text)
+            self.assertIn("$0.00409", text)
+            self.assertIn("$0.00724 (estimate", text)
+            self.assertIn("1.77×", text)
+            self.assertIn("$0.0168", text)
+            self.assertIn("4.1×", text)
+            self.assertIn("$0.000664", text)
+            self.assertIn("doesn't hold up", text)
+            self.assertIn("about 6×", text)
+            self.assertIn("original recording, not comparable", text)
+            self.assertIn("test the floor model on more sessions", text.lower())
+            self.assertIn("not too easy", text.lower())
+            self.assertNotIn("may be too easy", text.lower())
+
+        self.assertIn("gpt-5.4-mini (current)", markdown)
+        self.assertIn("<svg", html)
+        self.assertEqual(html.count("<svg"), 2)
+        self.assertIn("@media print", html)
+        self.assertNotIn("<script", html.lower())
+        self.assertNotIn("<link", html.lower())
+
+    def test_missing_run_field_names_itself(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "run.json"
+            payload = json.loads((FIXTURES / "run.json").read_text(encoding="utf-8"))
+            del payload["agent_version"]
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            completed = subprocess.run(
+                [sys.executable, str(SCRIPT), "--run-file", str(path), "--output-dir", tmp],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("agent_version", completed.stderr)
+
+    def test_group_by_reads_the_baseline_tag(self) -> None:
+        spec = SimpleNamespace(group_by="tag:case-")
+        baseline = {"name": "cohort:abc", "tags": [{"name": "case-abc"}]}
+        result = {"name": None, "tags": []}
+        self.assertEqual(report.group_label(spec, baseline, result, "fallback"), "case-abc")
+
+
+if __name__ == "__main__":
+    unittest.main()

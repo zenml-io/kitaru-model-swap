@@ -1365,7 +1365,8 @@ def write_markdown(path: Path, spec: RunSpec, report: ReportModel) -> None:
 
 
 def _esc(value: str) -> str:
-    return html.escape(value, quote=True)
+    """Escape text. Apostrophes stay, so the source still reads as the report."""
+    return html.escape(value, quote=False)
 
 
 def _bar_chart(title: str, items: list[tuple[str, float, str]]) -> str:
@@ -1383,7 +1384,7 @@ def _bar_chart(title: str, items: list[tuple[str, float, str]]) -> str:
     height = top + max(len(items), 1) * (bar_h + gap)
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-        f'role="img" aria-label="{_esc(title)}">',
+        f'role="img" aria-label="{html.escape(title, quote=True)}">',
         f"<title>{_esc(title)}</title>",
     ]
     for index, (label, value, text) in enumerate(items):
