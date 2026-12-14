@@ -148,7 +148,7 @@ Confirmed from the worker and the task accessor, not from `importer-backed.md`. 
 3. It sets `KITARU_TASK_INPUTS` to the JSON of those inputs when the UTF-8 encoding is at most 32768 bytes. Above that, it omits the variable. Large inputs still work: `get_task_inputs()` loads them from the task spec, as the next step says.
 4. It always sets `KITARU_TASK_ID`. On a replay it also sets `KITARU_REPLAY_ID`. The child gets `KITARU_API_URL` and a task-scoped `KITARU_API_TOKEN`. The worker's `KITARU_API_KEY` is stripped from the child.
 5. `kitaru.task.get_task_inputs()` returns the decoded `KITARU_TASK_INPUTS` when it is set. Otherwise, if `KITARU_TASK_ID` is set, it GETs `/api/v1/tasks/{task_id}/spec` and returns `details.inputs`. That fetch is how inputs above 32768 bytes still reach the entrypoint. Outside a task it returns `None`.
-6. `ImporterBackedAdapter.run` does not read that value. It calls the function with the arguments the entrypoint passes. The entrypoint reads `get_task_inputs()`, unwraps `turns[*].inputs` in order, and passes each turn's inputs into `adapter.run(func, ...)` as one agent call.
+6. `ImporterBackedAdapter.run` does not read that value. It calls the function with the arguments the entrypoint passes. The entrypoint reads `get_task_inputs()` and unwraps `turns[*].inputs` in order. One `adapter.run` wraps the whole conversation. Inside that call, each turn is one agent call, and each turn receives the earlier messages and replies.
 
 `importer-backed.md` shows:
 
@@ -159,7 +159,13 @@ adapter = LangfuseAdapter()
 result = adapter.run(run_agent, "What is an AI agent?")
 ```
 
-For a replay, the second argument is one turn's `inputs` from `get_task_inputs()`, not a hardcoded prompt and not the whole envelope. `run_async` is the async form. The adapter imports the provider trace after the call and records origin `replay` when `KITARU_REPLAY_ID` is set, otherwise `recorded`.
+For a replay, the function passed to `adapter.run` walks the turns from `get_task_inputs()`. `run_async` is the async form. The adapter imports the provider trace after the call and records origin `replay` when `KITARU_REPLAY_ID` is set, otherwise `recorded`.
+
+## One `adapter.run` records one session
+
+Confirmed from `ImporterBackedAdapter.run` in `src/kitaru/importer_adapter.py`. Each call opens one provider trace (`open_trace` yields one external id), fetches that trace, and imports it only when the parser yields exactly one session. Any other count raises `SessionImportError` and does not ingest a session. A trace that does not finish in time creates one failed placeholder session. Calling `adapter.run` once per turn records one session per turn.
+
+Langfuse's `open_trace` creates one trace id with `Langfuse.create_trace_id()` and one root observation named `kitaru-run`. Work done inside that context is that trace. A multi-turn replay has to wrap the whole conversation in one `adapter.run`, and inside that call walk the turns in order, feeding each turn the earlier messages and replies.
 
 ## What an importer-backed version can and cannot do
 
