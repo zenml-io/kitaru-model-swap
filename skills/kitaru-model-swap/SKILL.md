@@ -71,7 +71,7 @@ Stop in these cases:
 kitaru cohort create NAME --agent AGENT --sessions-file FILE
 ```
 
-Use `--tag TAG` when the user already has a tag for this set. `--all` selects every session in the workspace, not only this agent. Use `--all` only when the user wants that and you have checked the sessions belong to this agent.
+Use `--tag TAG` when the user already has a tag for this set. `--all` selects every session in the workspace, not only this agent. Use `--all` only when the user wants that and you have checked the sessions belong to this agent. `--tag` also selects across the whole workspace, not only this agent. Check that tagged sessions belong to this agent before using it.
 
 7. When the create command is given a selector, it also creates the first cohort version. Keep that version id. That id is the pin. Pass it to every run.
 8. Run `kitaru cohort version create` only when membership changes later. Confirm its flags with `kitaru schema cohort version create`. A version with no added or removed sessions needs `--allow-unchanged`.
@@ -262,6 +262,7 @@ State the limits that apply to this run:
 - The aggregate pairs only the latest 50 replays; this report uses every replay
 - Cost is an estimate, and a missing list price is unknown
 - Cost is unknown for any model Kitaru has no price for. Token counts are shown instead
+- The current model is scored on its original recorded sessions, while candidates run as fresh replays from the same inputs. Some difference can come from that, not from the model
 - The report does not choose a model
 
 ## 10. Suggest one next step
