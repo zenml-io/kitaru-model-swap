@@ -17,7 +17,7 @@ This skill stands alone. Do not require another Kitaru skill, and do not send th
 - Before you rely on a flag, run `kitaru schema` for that command, or `kitaru <command> --help`. If the installed CLI disagrees with this skill, follow the CLI.
 - Stay neutral about where a suggestion came from. Test it. Do not comment on the source.
 - Write every model as the provider's own model id. A gateway id, such as an OpenRouter id, does not go in the override. If you cannot tell which id the agent's framework sends to that provider, ask the user.
-- Test at most four candidate models. One of them is a cheap floor model.
+- Test at most four candidate models. One of them is a cheap floor model, unless no available model is meaningfully cheaper than the current one.
 - Get one approval before any paid run. A read-only tool with no outside effects can run live inside that approval. A tool that sends, writes, pays, or calls an external service needs its own approval.
 - Check that a key is present by testing that the variable is non-empty, or that a Kitaru connection exists. Never print a secret, a prefix, or a length. A key in this shell does not mean a worker that is already running can see it.
 - Score every model, including the current one, with the same checks on the same sessions.
@@ -201,7 +201,7 @@ When the user has no suggestions yet, help them get some. Do not stop.
 2. Give them https://pydantic.dev/models/select and say plainly: "This sends your agent's description and system prompt to Pydantic. Only paste it if you're OK with that." Suggest running it twice, once on "Balanced" and once on "Cheapest that works". Never open or fill the page yourself.
 3. Ask them to paste the results back, including the listed prices. Record the source and the list price for each model.
 4. Keep up to three suggestions. If they offer more, ask which three to test this pass.
-5. Add one cheap floor model from a provider the worker can already call. Prefer the same provider as the current model. If you are not sure which current id is the cheap one, ask the user to name it. Its source is "cheap floor". If a suggestion is already that cheap model, use it as the floor and do not add another.
+5. After the availability check below, compare list prices with the current model. If no available model is meaningfully cheaper, say so and skip the floor. Tell the user the "too easy" check cannot run without one. Otherwise add one cheap floor model from a provider the worker can already call. Prefer the same provider as the current model. If you are not sure which current id is the cheap one, ask the user to name it. Its source is "cheap floor". If a suggestion is already that cheap model, use it as the floor and do not add another.
 6. Drop a suggestion that is the current model. Tell the user you left it out because it is the model already in use.
 7. Translate every remaining id to the provider's own model id.
 8. Before the shortlist is final, and before any path B registration or dry run, check that each model exists for the user's account. Listing the models their provider API key can reach also proves the key works. Use the key from the environment, and do not print it. For OpenAI, include the HTTP status:
