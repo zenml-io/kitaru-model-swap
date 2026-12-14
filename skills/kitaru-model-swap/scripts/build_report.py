@@ -1695,7 +1695,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.epilog = (
-        "Kitaru row shapes are documented in references/report-script.md. "
+        "Kitaru row shapes are documented in docs/report-script.md. "
         "The script calls replay list, evaluation list, and session get only."
     )
     return parser

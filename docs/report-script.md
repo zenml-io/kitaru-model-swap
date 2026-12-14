@@ -1,5 +1,7 @@
 # Report script data shapes
 
+Maintainer notes for the report script. The skill does not load this file.
+
 Checked against the three Hubble mission-ops runs on 14 Dec 2026, with `hubble-rag-evals/.venv/bin/kitaru --output json`. Every list command is paged with `--size` and `--cursor` until `page.truncated` is false or `page.next_cursor` is null. The aggregate view is not used. It keeps pairs for only the latest 50 replays.
 
 Runs:
