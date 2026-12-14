@@ -2,11 +2,18 @@
 
 Public benchmarks give you a shortlist. Your own evals give you the answer.
 
-This skill takes model suggestions from anywhere and replays your agent's recorded sessions on each one in Kitaru. It writes a report saying which suggestions hold up and what they really cost. You decide whether to switch.
+This skill takes model suggestions from anywhere and tests them on traces you already have. It writes a report saying which suggestions hold up and what they really cost. You decide whether to switch.
+
+## Who it's for
+
+- You already record this agent in Kitaru. The skill swaps the model with an override and scores the replays against those sessions.
+- Your traces are in Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix. The skill installs Kitaru, imports a sample of those traces, and swaps the model through the agent's configuration.
+
+This skill needs existing traces, from Kitaru or from one of those providers. An agent with no traces yet is outside this skill. Start at https://docs.zenml.io/kitaru.
 
 ## Requirements
 
-Kitaru OSS or Pro, with recorded sessions of your agent.
+Existing traces of your agent, in Kitaru or in Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix.
 
 ## Install
 
