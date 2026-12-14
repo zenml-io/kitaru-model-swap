@@ -214,11 +214,13 @@ One line per suggestion, then one line of evidence. Use one of these, with the s
 - Suggested by SOURCE: doesn't hold up on your agent
 - Suggested by SOURCE: unclear on your agent
 
-Compare the candidate with the current model on the same sessions and the same checks.
+Compare the candidate with the current model on the same sessions and the same checks. Net regressions are the sessions that regressed minus the sessions that improved, on the user's rules, against the current model.
 
-- **holds up:** no worse on the user's rules, and better or no worse on the two priorities they named.
-- **doesn't hold up:** worse on a user rule, or worse on a named priority.
-- **unclear:** fewer than 15 sessions, many checks with no evidence, tool misses are most of the failures, or the results conflict. Also use unclear when a suggestion only looks acceptable because the floor model passed and the sessions may be too easy. A suggestion that is worse than the current model still doesn't hold up.
+- **holds up:** net regressions ≤ 0, and better or no worse on the two priorities the user named.
+- **unclear:** net regressions of 1 or 2. Also unclear when there are fewer than 15 sessions, many checks have no evidence, tool misses make up most failures, the results conflict, or the floor model also passed.
+- **doesn't hold up:** net regressions of 3 or more, or clearly worse on a named priority.
+
+A difference of 1 or 2 sessions can come from normal variation in model output, so it's reported as unclear rather than as a regression.
 
 The floor is not a suggestion. It has its own section.
 
@@ -266,6 +268,7 @@ Suggest one next step the evidence supports. The user decides whether to take it
 Pick one:
 
 - Add harder sessions and run again, when the set is small or the floor model also passed
+- Replay the current model on the same sessions to measure how much results vary by chance, when several candidates came out unclear. This is one extra paid run and needs its own approval.
 - Re-run only the infrastructure failures, after they approve that second run
 - Try passthrough on a safe test setup, when tool misses dominate, and ask for that separate approval
 - Stop after the report, when the comparison is complete enough for them to decide
