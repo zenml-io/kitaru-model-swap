@@ -127,7 +127,9 @@ for turn_inputs in each_turn(get_task_inputs()):
 
 Use the adapter class for their provider. `run_async` is the async form.
 
-3. Register one agent version per candidate. Same command and working directory. Each version sets the model variable in its run spec environment. `runtime_capabilities` is not a CLI flag, and `--env` leaves both capabilities at the default `true`. Write a version spec. Do not combine `--spec` with `--command`, `--env`, or `--display-version`. The model name goes in `display_version` inside the spec.
+3. Before registering a version, list the models the provider key can reach, as in section 3. Do that again before the dry run. A 401 or 403 means the key is invalid or expired. Say "your PROVIDER API key is invalid or expired", with the provider's name, and ask the user to update it in `.env` themselves. Do not ask them to paste the key into chat. Do not register or dry-run until that list succeeds.
+
+Register one agent version per candidate. Same command and working directory. Each version sets the model variable in its run spec environment. `runtime_capabilities` is not a CLI flag, and `--env` leaves both capabilities at the default `true`. Write a version spec. Do not combine `--spec` with `--command`, `--env`, or `--display-version`. The model name goes in `display_version` inside the spec.
 
 ```yaml
 display_version: PROVIDER_MODEL_ID
@@ -200,13 +202,13 @@ When the user has no suggestions yet, help them get some. Do not stop.
 5. Add one cheap floor model from a provider the worker can already call. Prefer the same provider as the current model. If you are not sure which current id is the cheap one, ask the user to name it. Its source is "cheap floor". If a suggestion is already that cheap model, use it as the floor and do not add another.
 6. Drop a suggestion that is the current model. Tell the user you left it out because it is the model already in use.
 7. Translate every remaining id to the provider's own model id.
-8. Before the shortlist is final, check that each model exists for the user's account. List the models their provider API key can reach, using the key from the environment, and do not print the key. For OpenAI:
+8. Before the shortlist is final, and before any path B registration or dry run, check that each model exists for the user's account. Listing the models their provider API key can reach also proves the key works. Use the key from the environment, and do not print it. For OpenAI, include the HTTP status:
 
 ```bash
-curl -s https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY"
+curl -sS -w "\n%{http_code}" https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY"
 ```
 
-Use that provider's models list the same way for any other provider. Drop or flag any suggested model that is not in the list, and tell the user which. If the list request fails, say so and leave the models in place until the user decides.
+Use that provider's models list the same way for any other provider. A 401 or 403 means the key is invalid or expired. Say "your PROVIDER API key is invalid or expired", with the provider's name, and ask the user to update it in `.env` themselves. Do not ask them to paste the key into chat. Drop or flag any suggested model that is not in the list, and tell the user which. If the list request fails for another reason, say so and leave the models in place until the user decides.
 9. Show the shortlist, with sources, and let the user edit it. Continue with their edited list. Four candidates is still the maximum.
 10. For each provider on the shortlist, check that the worker has a key. If a key is missing, ask the user to add it and restart the worker, then stop before any paid run. In the same environment the worker uses, check that the agent's framework has the package it needs for each candidate's provider. For example, a LangChain agent needs `langchain-google-genai` to swap to a Gemini model, and `langchain-anthropic` for a Claude model. If one is missing, tell the user which package to install, and drop that candidate or wait. A missing package makes every replay of that model fail.
 
