@@ -24,6 +24,8 @@ This skill stands alone. Do not require another Kitaru skill, and do not send th
 
 ## 1. Getting started
 
+Before installing Kitaru or registering anything, confirm this folder is the one the replays will run from. `.env` has to be readable, not a cloud-sync placeholder, and the data files the agent and the checks need have to be present. If files are missing or unreadable, or another copy of the repo seems to exist, stop and ask which folder to use. Never silently read secrets or data from a different folder. Suggest working on a new branch before any install or code change.
+
 Check which case this is before asking. Look for `kitaru` on `PATH` and in the project's own environment: a `.venv/` or `venv/` folder, `uv run`, or `poetry run`. If you find a project environment, use it for every `kitaru` command in this run, and tell the user which one. When a `kitaru` command exists, run `kitaru status`. When status is connected and the user named an agent, page `kitaru session list --agent AGENT` until you know whether that agent has sessions. When they did not name one, run `kitaru agent list`. Read the repo for a tracing provider: Langfuse, LangSmith, Braintrust, Logfire, or Arize Phoenix.
 
 If those checks do not settle the case, ask which of the three the user is in.
