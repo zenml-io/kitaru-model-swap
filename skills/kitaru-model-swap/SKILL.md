@@ -1,6 +1,6 @@
 ---
 name: kitaru-model-swap
-description: Test model suggestions on an agent's recorded Kitaru sessions and report which ones hold up and what they cost. Use when the user asks which model to use, whether a cheaper or open-weights model would work, whether a recommendation holds up, or to compare two or more models on their agent.
+description: Test model suggestions on an agent's recorded Kitaru sessions and report which ones hold up and what they cost. Use when the user asks which model to use, whether a cheaper or open-weights model would work, whether a recommendation holds up, to compare two or more models on their agent, or to report on experiment runs they already finished.
 ---
 
 # Kitaru Model Swap
@@ -22,6 +22,15 @@ This skill stands alone. Do not require another Kitaru skill, and do not send th
 - Check that a key is present by testing that the variable is non-empty, or that a Kitaru connection exists. Never print a secret, a prefix, or a length. A key in this shell does not mean a worker that is already running can see it.
 - Score every model, including the current one, with the same checks on the same sessions.
 - Build every list of sessions or queries, in messages, the run file, and the report, from the actual session ids and their metadata. Never retype one.
+
+## Report on existing runs
+
+If the user already has finished experiment runs and only wants a report, follow this section and skip the shortlist, the setup, and the run steps. Never start new runs in this mode. Do not create an experiment, start a run, start a worker, import traces, or register an agent.
+
+1. Ask for the run ids. When they do not have them, page `kitaru experiment run list` until the pages end. To limit the list to one experiment, pass its name or id: `kitaru experiment run list EXPERIMENT`.
+2. Read each run with `kitaru experiment run get RUN_ID` and its experiment with `kitaru experiment get EXPERIMENT`. Confirm with the user which run is which model, and which model is the current one. When the experiment has an override, its `model` is that candidate. Ask which candidate is the floor, and which two of cost, speed, and quality matter, when they have not already said. Include only runs that have settled. If a run is still going, say so and leave it.
+3. Write `kitaru-model-swap-run.json` in the shape from section 7. Fill each candidate's `run_id`, the shared `cohort_version_id`, the agent, the agent version, the checks, and the tool policy from those runs and their experiments. Copy ids from the command output. When the runs swapped the model with an override, set `"path": "A"`. When each candidate is its own agent version, set `"path": "B"` and that candidate's `agent_version`. Use the thresholds from section 7 unless the user already chose others. If a required check is missing from the experiment, say so and stop.
+4. Run `scripts/build_report.py` as in section 9, then suggest one next step as in section 10. A next step that would start a run still needs its own approval, and this mode does not start it.
 
 ## 1. Getting started
 
