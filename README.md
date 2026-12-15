@@ -45,6 +45,7 @@ Claude Code reads `.claude/skills/` and `~/.claude/skills/`, including symlinked
 
 - "Is there a cheaper model that works as well for my agent?"
 - "Pydantic suggested these models for my agent. Do they hold up?"
+- "Already ran experiments? Ask for a report on your existing runs."
 
 ## Docs
 
